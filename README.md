@@ -51,10 +51,11 @@ Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/web
 
 ## Development
 
-Requires Node 22 (see `.nvmrc`) and Yarn 1. Built on Manifest V3.
+Requires Node 22 (see `.nvmrc`) and Yarn 4 (via Corepack). Built on Manifest V3.
 
 ```
 nvm use
+corepack enable
 yarn
 yarn build
 ```

@@ -9,12 +9,14 @@
     "gulp-uglifycss": "^1.1.0",
     "jquery": "^3.5.0"
   },
-  "license": {
-    "type": "MIT",
-    "url": "https://www.opensource.org/licenses/mit-license.php"
+  "dependenciesMeta": {
+    "fsevents@1.2.9": {
+      "built": false
+    }
   },
+  "license": "MIT",
   "scripts": {
     "build": "gulp"
   },
-  "packageManager": "yarn@1.22.22+sha512.a6b2f7906b721bba3d67d4aff083df04dad64c399707841b7acf00f6b133b7ac24255f2652fa22ae3534329dc6180534e98d17432037ff6fd140556e2bb3137e"
+  "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba"
 }
