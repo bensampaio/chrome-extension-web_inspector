@@ -1,24 +1,57 @@
-# WEB INSPECTOR - CHROME EXTENSION
+<p align="center">
+  <img src="img/logo128.png" alt="Web Inspector logo" width="96" height="96">
+</p>
 
-## DESCRIPTION
+<h1 align="center">Web Inspector</h1>
 
-Have you ever wanted to know which is that stylish font used on a certain website? Or the tex color used?
+<p align="center">
+  Click any element on a web page to see its font, colors, size and source — no DevTools needed.
+</p>
 
-Or have you ever wanted to know the dimensions of an image without having to download it? Or a audio / video source URL?
+<p align="center">
+  <a href="https://chromewebstore.google.com/detail/web-inspector/enibedkmbpadhfofcgjcphipflcbpelf">Chrome Web Store</a> ·
+  <a href="#development">Development</a> ·
+  <a href="LICENSE">MIT License</a>
+</p>
 
-If yes, this is the extension for you. Install Web Inspector on Chrome and on a certain page click on the extension icon. Then mouse over a certain element you are curious about and click on it. A window will be displayed around this item with information about the font used, the text color, the background color, the source URL (in case it is a multimedia item), among others. If you don't want to inspect any more element on the page just click on the extension icon again to turn it off.
+---
 
-Use it to inspect the Web. Hope you like it!
+Ever wondered which font a website uses, or the exact text color? Need an image's
+dimensions or a video's source URL without downloading anything? Web Inspector shows
+it in a small card right next to the element.
 
+## Features
 
-## INSTALLATION
+- **Text** — font family, font size, text color and background color
+- **Colors** — switch any color between RGB and HEX
+- **Images, audio and video** — width, height, source URL and alt text
+- **Links and embeds** — target URL and language (`hreflang`)
+- **Background images** — URL of the CSS background image
+- Works on pages that add content while you inspect
 
-It can be installed as any other Chrome extension, you just need to go to the extension page here: https://chrome.google.com/webstore/detail/web-inspector/enibedkmbpadhfofcgjcphipflcbpelf?utm_source=chrome-ntp-icon.
+## Screenshots
 
+| Text | Image |
+|:---:|:---:|
+| <img src="img/screenshot_text.png" alt="Inspecting a headline" width="400"> | <img src="img/screenshot_img.png" alt="Inspecting an image" width="400"> |
 
-## BUILD
+## Usage
 
-Requires Node 22 (see `.nvmrc`) and Yarn 1.
+1. Click the Web Inspector icon in the toolbar. It turns active on that tab.
+2. Hover over the page and click the element you want to inspect.
+3. Read the details in the card. Click outside it to close it.
+4. Click the icon again, or press `Esc`, to turn inspection off.
+
+> **Note:** Chrome doesn't let extensions run on `chrome://` pages or the Chrome Web Store.
+> Tabs that were already open when you installed the extension need a reload.
+
+## Installation
+
+Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/web-inspector/enibedkmbpadhfofcgjcphipflcbpelf).
+
+## Development
+
+Requires Node 22 (see `.nvmrc`) and Yarn 1. Built on Manifest V3.
 
 ```
 nvm use
@@ -28,5 +61,17 @@ yarn build
 
 `yarn build` writes the minified files to `dist/` and keeps watching for changes.
 
+To load your local build:
 
-In case you would like to contribute you can find our GitHub page here: https://github.com/Anakin88/chrome-extension-web_inspector.
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and select this repository's folder.
+3. After rebuilding, click the reload icon on the extension's card.
+
+## Contributing
+
+Issues and pull requests are welcome on
+[GitHub](https://github.com/bensampaio/chrome-extension-web_inspector).
+
+## License
+
+[MIT](LICENSE) © Bruno Sampaio
