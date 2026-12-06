@@ -1,4 +1,3 @@
-import $ from 'jquery';
 import '../css/general.css';
 
 const wi = {
@@ -12,12 +11,12 @@ const wi = {
 		DATA_FIELD: 'chrome-extension-wi-data_field',
 		FILLER_BOX_CLASS: 'chrome-extension-wi-filler_box',
 	},
-	
+
 	current: {
 		active: false,
-		contentBox: $(),
-		element: $(),
-		elements: $(),
+		contentBox: null,
+		element: null,
+		elements: new Set(),
 		observer: new MutationObserver((mutations) => {
 			mutations.forEach((mutation) => {
 				mutation.addedNodes.forEach((node) => {
@@ -29,46 +28,46 @@ const wi = {
 		}),
 
 		addElements(newElements) {
-			if (newElements.length > 0) {
-				newElements.addClass(wi.css.ELEMENT).on('click', wi.events.elementClick);
-				this.elements = this.elements.add(newElements);
-			}
+			newElements.forEach((element) => {
+				element.classList.add(wi.css.ELEMENT);
+				element.addEventListener('click', wi.events.elementClick);
+				this.elements.add(element);
+			});
 		},
 
 		resetElements() {
-			this.elements.removeClass(wi.css.ELEMENT).off('click', wi.events.elementClick);
-			this.elements = $();
+			this.elements.forEach((element) => {
+				element.classList.remove(wi.css.ELEMENT);
+				element.removeEventListener('click', wi.events.elementClick);
+			});
+			this.elements.clear();
 		},
 
 		toggleStatus() {
-			const elementsLogic = wi.elements;
-			let toggleEvent = '';
-
 			// Change Application Status
 			this.active = !this.active;
 
 			if (this.active) {
-				toggleEvent = 'on';
-				this.addElements($(elementsLogic.selector).filter(elementsLogic.filter));
+				this.addElements(wi.elements.findIn(document));
 
 				// Watch for elements added to the page while active
 				this.observer.observe(document.body, { childList: true, subtree: true });
 			}
 			else {
-				toggleEvent = 'off';
 				this.observer.disconnect();
 				this.resetElements();
 				wi.box.remove();
 			}
 
-			// Remove Data Box when user clicks outside
-			$(document)
-				[toggleEvent]('click', wi.events.documentClicked);
+			const method = this.active ? 'addEventListener' : 'removeEventListener';
 
-			// Move Data Box on scroll
-			$(window)
-				[toggleEvent]('keydown', wi.events.keyPress)
-				[toggleEvent]('resize scroll', wi.events.windowResizeOrScroll);
+			// Remove Data Box when user clicks outside
+			document[method]('click', wi.events.documentClicked);
+
+			// Deactivate on ESC and move Data Box on resize or scroll
+			window[method]('keydown', wi.events.keyPress);
+			window[method]('resize', wi.events.windowResizeOrScroll);
+			window[method]('scroll', wi.events.windowResizeOrScroll);
 		},
 	},
 
@@ -82,16 +81,16 @@ const wi = {
 		GAME: [ 'CANVAS' ],
 		MULTIMEDIA: [ 'AUDIO', 'IMG', 'VIDEO' ],
 		REFERENCE: [ 'A', 'IFRAME', 'EMBED', 'OBJECT' ],
-		TEXT: [ 
-			'ABBR', 'ADDRESS', 
-			'B', 'BDI', 'BDO', 'BLOCKQUOTE', 
-			'CAPTION', 'CITE', 'CODE', 
-			'DD', 'DEL', 'DIV', 'DFN', 'DIALOG', 'DT', 
-			'EM', 
-			'FIGCAPTION', 
-			'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 
-			'I', 'INS', 
-			'LABEL', 'LEGEND', 'LI', 
+		TEXT: [
+			'ABBR', 'ADDRESS',
+			'B', 'BDI', 'BDO', 'BLOCKQUOTE',
+			'CAPTION', 'CITE', 'CODE',
+			'DD', 'DEL', 'DIV', 'DFN', 'DIALOG', 'DT',
+			'EM',
+			'FIGCAPTION',
+			'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+			'I', 'INS',
+			'LABEL', 'LEGEND', 'LI',
 			'MARK',
 			'P', 'PRE',
 			'Q',
@@ -106,6 +105,11 @@ const wi = {
 			this.containers = this.CONTENT.join(',');
 			this.filter = ':not(:has(' + this.containers + '))';
 		},
+
+		// Inspectable descendants of root that don't contain any containers
+		findIn(root) {
+			return [...root.querySelectorAll(this.selector)].filter((element) => element.matches(this.filter));
+		},
 	},
 
 	events: {
@@ -118,15 +122,14 @@ const wi = {
 
 		elementCreated(node) {
 			if (wi.current.active) {
-				const domCreated = $(node);
 				const elementsLogic = wi.elements;
 
-				if (!domCreated.hasClass(wi.css.CONTENT_BOX_CLASS)) {
-					let newElements = domCreated.find(elementsLogic.selector).filter(elementsLogic.filter).filter(':not(.' + wi.css.ELEMENT + ')');
+				if (!node.classList.contains(wi.css.CONTENT_BOX_CLASS)) {
+					const newElements = elementsLogic.findIn(node).filter((element) => !element.classList.contains(wi.css.ELEMENT));
 
 					// If the created DOM is a inspectable element and doesn't contain any containers
-					if (!domCreated.hasClass(wi.css.ELEMENT) && domCreated.is(elementsLogic.selector) && domCreated.find(elementsLogic.containers).length == 0) {
-						newElements = newElements.add(domCreated);
+					if (!node.classList.contains(wi.css.ELEMENT) && node.matches(elementsLogic.selector) && !node.querySelector(elementsLogic.containers)) {
+						newElements.push(node);
 					}
 
 					// Add new Elements to Current Elements List
@@ -144,7 +147,7 @@ const wi = {
 				wi.box.remove();
 
 				// Add new box
-				wi.box.add($(event.target));
+				wi.box.add(event.target);
 			}
 		},
 
@@ -152,7 +155,7 @@ const wi = {
 			if (wi.current.active) {
 
 				// If 'ESC' is pressed deactivate and tell the background page to update the icon
-				if (event.keyCode == 27) {
+				if (event.key === 'Escape') {
 					wi.current.toggleStatus();
 					chrome.runtime.sendMessage({ action: 'statusChanged', active: wi.current.active });
 				}
@@ -160,7 +163,7 @@ const wi = {
 		},
 
 		windowResizeOrScroll(event) {
-			if (wi.current.active && wi.current.contentBox.length > 0 && wi.current.element.length > 0) {
+			if (wi.current.active && wi.current.contentBox && wi.current.element) {
 				wi.box.setStyles(wi.current.contentBox, wi.current.element);
 			}
 		},
@@ -170,10 +173,11 @@ const wi = {
 	box: {
 
 		add(elementToInspect) {
-			const contentBox = $('<div class="' + wi.css.CONTENT_BOX_CLASS + '"></div>');
-			const dataBox = $('<div class="' + wi.css.DATA_BOX_CLASS + '"></div>');
-			const fillerBox = $('<div class="' + wi.css.FILLER_BOX_CLASS + '"></div>');
-			const closeButton = $('<div class="' + wi.css.CLOSE_BUTTON_CLASS + '">X</div>');
+			const contentBox = wi.utils.createDiv(wi.css.CONTENT_BOX_CLASS);
+			const dataBox = wi.utils.createDiv(wi.css.DATA_BOX_CLASS);
+			const fillerBox = wi.utils.createDiv(wi.css.FILLER_BOX_CLASS);
+			const closeButton = wi.utils.createDiv(wi.css.CLOSE_BUTTON_CLASS, 'X');
+			const escape = wi.utils.escapeHtml;
 
 			// Get Element Metadata
 			const metadata = this.getMetadata(elementToInspect);
@@ -185,12 +189,14 @@ const wi = {
 				const field = metadata[i];
 
 				if (field.value) {
-					htmlMetadata+= 
+					const value = escape(field.value);
+
+					htmlMetadata+=
 						`<div class="${wi.css.DATA_FIELD}">
-							<label for="${field.id}">${field.label}:</label>` +
+							<label for="${field.id}">${escape(field.label)}:</label>` +
 							(field.id.indexOf('src') != -1 ?
-								`<a href="${field.value}" target="_blank">${field.value}</a>` :
-								`<span>${field.value}</span>`
+								`<a href="${value}" target="_blank">${value}</a>` :
+								`<span>${value}</span>`
 							) +
 							(field.id.indexOf('color') != -1?
 								`<select class="${wi.css.COLOR_SELECT_CLASS}">
@@ -203,45 +209,49 @@ const wi = {
 				}
 			}
 
-			htmlMetadata+= '<form>';
+			htmlMetadata+= '</form>';
 
 			// Set Content Box Events
-			contentBox
-				.on('click', (event) => {
-					event.stopPropagation();
-				})
-				.on('change', 'select.' + wi.css.COLOR_SELECT_CLASS, (event) => {
-					const $select = $(event.currentTarget);
-					const $field = $select.prev();
+			contentBox.addEventListener('click', (event) => {
+				event.stopPropagation();
+			});
 
-					const colorType = $select.val();
-					const rgbValue = $field.data('rgb') || $field.text();
-					const hexValue = $field.data('hex') || wi.utils.colors.rgb2hex(rgbValue);
+			contentBox.addEventListener('change', (event) => {
+				const select = event.target.closest('select.' + wi.css.COLOR_SELECT_CLASS);
 
-					// Set values
-					$field.data({ rgb: rgbValue, hex: hexValue });
+				if (!select) {
+					return;
+				}
 
-					switch(colorType) {
-						case 'rgb':
-							$field.text(rgbValue);
-						break;
+				const field = select.previousElementSibling;
 
-						case 'hex':
-							$field.text(hexValue)
-						break;
-					}
-				});
+				const colorType = select.value;
+				const rgbValue = field.dataset.rgb || field.textContent;
+				const hexValue = field.dataset.hex || wi.utils.colors.rgb2hex(rgbValue);
 
-			closeButton.on('click', wi.events.documentClicked);
+				// Set values
+				field.dataset.rgb = rgbValue;
+				field.dataset.hex = hexValue;
+
+				switch(colorType) {
+					case 'rgb':
+						field.textContent = rgbValue;
+					break;
+
+					case 'hex':
+						field.textContent = hexValue;
+					break;
+				}
+			});
+
+			closeButton.addEventListener('click', wi.events.documentClicked);
 
 			// Add Data Box to the Content Box
-			dataBox.append(htmlMetadata);
-			contentBox.append(closeButton);
-			contentBox.append(dataBox);
-			contentBox.append(fillerBox);
+			dataBox.innerHTML = htmlMetadata;
+			contentBox.append(closeButton, dataBox, fillerBox);
 
 			// Add Content Box to Document
-			$('body').append(contentBox);
+			document.body.append(contentBox);
 
 			// Set Content Box Styles
 			this.setStyles(contentBox, elementToInspect);
@@ -255,19 +265,23 @@ const wi = {
 			const refMetadata = [];
 			const multimediaMetadata = [];
 
-			const tagName = elementToInspect[0].tagName;
-			const text = elementToInspect.text();
-			const textColor = wi.utils.parseColor(elementToInspect.css('color'));
-			const backgroundColor = wi.utils.parseColor(elementToInspect.css('background-color'));
-			const backgroundImage = wi.utils.parseBackgroundImage(elementToInspect.css('background-image'));
-			const href = wi.utils.parseSourceURL(elementToInspect.attr('href'));
-			const source = wi.utils.parseSourceURL(elementToInspect.attr('src') || elementToInspect.children('source').attr('src'));
+			const styles = getComputedStyle(elementToInspect);
+			const tagName = elementToInspect.tagName;
+			const text = elementToInspect.textContent;
+			const textColor = wi.utils.parseColor(styles.color);
+			const backgroundColor = wi.utils.parseColor(styles.backgroundColor);
+			const backgroundImage = wi.utils.parseBackgroundImage(styles.backgroundImage);
+			const href = wi.utils.parseSourceURL(elementToInspect.getAttribute('href'));
+			const source = wi.utils.parseSourceURL(
+				elementToInspect.getAttribute('src') ||
+				elementToInspect.querySelector(':scope > source')?.getAttribute('src')
+			);
 
 			// Set Text Metadata
-			if (text && typeof text === 'string') {
+			if (text) {
 				textMetadata.push(
-					{ id: 'font', label: chrome.i18n.getMessage('fieldFontLabel'), value: elementToInspect.css('font-family') },
-					{ id: 'fsize', label: chrome.i18n.getMessage('fieldFSizeLabel'), value: elementToInspect.css('font-size') },
+					{ id: 'font', label: chrome.i18n.getMessage('fieldFontLabel'), value: styles.fontFamily },
+					{ id: 'fsize', label: chrome.i18n.getMessage('fieldFSizeLabel'), value: styles.fontSize },
 					{ id: 'text-color', label: chrome.i18n.getMessage('fieldTextColorLabel'), value: textColor },
 					{ id: 'background-color', label: chrome.i18n.getMessage('fieldBackgroundColorLabel'), value: backgroundColor },
 				);
@@ -277,17 +291,19 @@ const wi = {
 			if (wi.elements.REFERENCE.includes(tagName)) {
 				refMetadata.push(
 					{ id: 'src', label: chrome.i18n.getMessage('fieldSourceLabel'), value: href || source },
-					{ id: 'lang', label: chrome.i18n.getMessage('fieldLangLabel'), value: elementToInspect.attr('hreflang') },
+					{ id: 'lang', label: chrome.i18n.getMessage('fieldLangLabel'), value: elementToInspect.getAttribute('hreflang') },
 				);
 			}
 
 			// Set Multimedia Metadata
 			if (wi.elements.MULTIMEDIA.includes(tagName) || backgroundImage) {
+				const size = wi.utils.contentSize(elementToInspect, styles);
+
 				multimediaMetadata.push(
-					{ id: 'width', label: chrome.i18n.getMessage('fieldWidthLabel'), value: elementToInspect.width() + 'px' },
-					{ id: 'height', label: chrome.i18n.getMessage('fieldHeightLabel'), value: elementToInspect.height() + 'px' },
+					{ id: 'width', label: chrome.i18n.getMessage('fieldWidthLabel'), value: size.width + 'px' },
+					{ id: 'height', label: chrome.i18n.getMessage('fieldHeightLabel'), value: size.height + 'px' },
 					{ id: 'src', label: chrome.i18n.getMessage('fieldSourceLabel'), value: source },
-					{ id: 'desc', label: chrome.i18n.getMessage('fieldDescLabel'), value: elementToInspect.attr('alt') },
+					{ id: 'desc', label: chrome.i18n.getMessage('fieldDescLabel'), value: elementToInspect.getAttribute('alt') },
 					{ id: 'image-src', label: chrome.i18n.getMessage('fieldBackgroundImageLabel'), value: backgroundImage },
 				);
 			}
@@ -300,38 +316,48 @@ const wi = {
 		},
 
 		setStyles(contentBox, elementToInspect) {
-			const dataBox = contentBox.children('.'+wi.css.DATA_BOX_CLASS);
-			const fillerBox = contentBox.children('.'+wi.css.FILLER_BOX_CLASS);
-			const closeButton = contentBox.children('.'+wi.css.CLOSE_BUTTON_CLASS);
+			const dataBox = contentBox.querySelector(':scope > .' + wi.css.DATA_BOX_CLASS);
+			const fillerBox = contentBox.querySelector(':scope > .' + wi.css.FILLER_BOX_CLASS);
+			const closeButton = contentBox.querySelector(':scope > .' + wi.css.CLOSE_BUTTON_CLASS);
+			const contentBoxComputed = getComputedStyle(contentBox);
 
-			const documentHeight = $(document).outerHeight();
+			const windowWidth = window.innerWidth;
+			const viewportHeight = document.documentElement.clientHeight;
 
-			const windowWidth = $(window).outerWidth();
-			const windowHeight = $(window).outerHeight();
+			const elementRect = elementToInspect.getBoundingClientRect();
+			const elementWidth = elementRect.width;
+			const elementHeight = elementRect.height;
 
-			const elementWidth = elementToInspect.outerWidth();
-			const elementHeight = elementToInspect.outerHeight();
-
-			let boxWidth = parseInt(contentBox.css('min-width'), 10);
+			let boxWidth = parseInt(contentBoxComputed.minWidth, 10);
 			boxWidth = (elementWidth > boxWidth ? elementWidth : boxWidth);
-			const boxBorder = parseInt(contentBox.css('border-width'), 10);
+			const boxBorder = parseInt(contentBoxComputed.borderTopWidth, 10);
 
 			// Set Content Box Width
-			contentBox.css('width', boxWidth);
+			wi.utils.setStyles(contentBox, { width: boxWidth });
 
-			const boxHeight = elementHeight + contentBox.height();
+			// Height of the data area (padding included, margins excluded so it's stable across calls)
+			const dataHeight = dataBox.offsetHeight;
 
-			const elementPosition = elementToInspect.offset();
+			const elementPosition = {
+				top: elementRect.top + window.scrollY,
+				left: elementRect.left + window.scrollX,
+			};
 			const boxPosition = {
 				top: elementPosition.top - boxBorder,
 				left: elementPosition.left - boxBorder,
 				right: elementPosition.left + boxWidth + boxBorder,
-				bottom: elementPosition.top + boxHeight + boxBorder
 			};
+
+			// Open upwards when the data doesn't fit below the element in the visible window but fits above it
+			const fitsBelow = elementRect.bottom + dataHeight + boxBorder <= viewportHeight;
+			const fitsAbove = elementRect.top - dataHeight - boxBorder >= 0;
+			const openUpwards = !fitsBelow && fitsAbove;
 
 			const contentBoxStyles = {};
 			const dataBoxStyles = {};
 			const fillerBoxStyles = {};
+
+			closeButton.classList.add('top');
 
 			// Set Horizontal Position
 			if (boxPosition.right > windowWidth) {
@@ -341,7 +367,8 @@ const wi = {
 				fillerBoxStyles.left = 0;
 				fillerBoxStyles.right = 'initial';
 
-				closeButton.addClass('top left');
+				closeButton.classList.remove('right');
+				closeButton.classList.add('left');
 			}
 			else {
 				contentBoxStyles.left = boxPosition.left;
@@ -350,13 +377,15 @@ const wi = {
 				fillerBoxStyles.left = 'initial';
 				fillerBoxStyles.right = 0;
 
-				closeButton.addClass('top right');
+				closeButton.classList.remove('left');
+				closeButton.classList.add('right');
 			}
 
 			// Set Vertical Position
-			if (boxPosition.bottom > documentHeight) {
-				contentBoxStyles.top = 'initial';
-				contentBoxStyles.bottom = windowHeight - (elementPosition.top + elementHeight + boxBorder);
+			if (openUpwards) {
+				// Data area sits above the element, so the box starts one border plus the data height above it
+				contentBoxStyles.top = elementPosition.top - boxBorder - dataHeight;
+				contentBoxStyles.bottom = 'initial';
 
 				dataBoxStyles.paddingTop = 0;
 				dataBoxStyles.paddingBottom = boxBorder / 2;
@@ -389,15 +418,16 @@ const wi = {
 				fillerBoxStyles.display = 'none';
 			}
 
-			fillerBox.css(fillerBoxStyles);
-			dataBox.css(dataBoxStyles);
-			contentBox.css(contentBoxStyles);
+			wi.utils.setStyles(fillerBox, fillerBoxStyles);
+			wi.utils.setStyles(dataBox, dataBoxStyles);
+			wi.utils.setStyles(contentBox, contentBoxStyles);
 		},
 
 
 		remove() {
-			wi.current.contentBox.remove();
-			wi.current.element = $();
+			wi.current.contentBox?.remove();
+			wi.current.contentBox = null;
+			wi.current.element = null;
 		},
 
 	},
@@ -408,13 +438,15 @@ const wi = {
 			rgbRegex: /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,
 			hexDigits: ['0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'],
 
-			isRgb(color) {
-				return rgb.match(this.rgbRegex).length === 4;
-			},
-
 			rgb2hex(rgb) {
-				rgb = rgb.match(this.rgbRegex);
-				return '#' + this.hex(rgb[1]) + this.hex(rgb[2]) + this.hex(rgb[3]);
+				const match = rgb.match(this.rgbRegex);
+
+				// Leave values that aren't plain rgb() (e.g. rgba with alpha) untouched
+				if (!match) {
+					return rgb;
+				}
+
+				return '#' + this.hex(match[1]) + this.hex(match[2]) + this.hex(match[3]);
 			},
 
 			hex(x) {
@@ -422,12 +454,51 @@ const wi = {
 			},
 		},
 
+		createDiv(className, text) {
+			const div = document.createElement('div');
+			div.className = className;
+
+			if (text) {
+				div.textContent = text;
+			}
+
+			return div;
+		},
+
+		// Apply a map of styles, adding 'px' to numeric values like jQuery's .css() did
+		setStyles(element, styles) {
+			for (const [property, value] of Object.entries(styles)) {
+				element.style[property] = typeof value === 'number' ? value + 'px' : value;
+			}
+		},
+
+		// Content-box size (what jQuery's .width() / .height() returned)
+		contentSize(element, styles) {
+			const rect = element.getBoundingClientRect();
+			const px = (property) => parseFloat(styles[property]) || 0;
+
+			return {
+				width: rect.width - px('paddingLeft') - px('paddingRight') - px('borderLeftWidth') - px('borderRightWidth'),
+				height: rect.height - px('paddingTop') - px('paddingBottom') - px('borderTopWidth') - px('borderBottomWidth'),
+			};
+		},
+
+		escapeHtml(str) {
+			return String(str)
+				.replace(/&/g, '&amp;')
+				.replace(/</g, '&lt;')
+				.replace(/>/g, '&gt;')
+				.replace(/"/g, '&quot;')
+				.replace(/'/g, '&#39;');
+		},
+
 		parseColor(str) {
 			return str == 'transparent' ? '' : str;
 		},
 
 		parseBackgroundImage(str) {
-			return str.substr(0,3) == 'url' ? this.parseSourceURL(str.replace('url(','').replace(')','')) : '';
+			const match = str.match(/^url\(["']?(.*?)["']?\)$/);
+			return match ? this.parseSourceURL(match[1]) : '';
 		},
 
 		parseSourceURL(str) {

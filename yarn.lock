@@ -224,7 +224,6 @@ __metadata:
   resolution: "chrome-extension-web_inspector@workspace:."
   dependencies:
     "@crxjs/vite-plugin": "npm:^3.0.0"
-    jquery: "npm:^3.5.0"
     vite: "npm:^8.4.1"
   languageName: unknown
   linkType: soft
@@ -410,13 +409,6 @@ __metadata:
   version: 4.0.0
   resolution: "isexe@npm:4.0.0"
   checksum: 10c0/5884815115bceac452877659a9c7726382531592f43dc29e5d48b7c4100661aed54018cb90bd36cb2eaeba521092570769167acbb95c18d39afdccbcca06c5ce
-  languageName: node
-  linkType: hard
-
-"jquery@npm:^3.5.0":
-  version: 3.5.0
-  resolution: "jquery@npm:3.5.0"
-  checksum: 10c0/e36b8e417ac354c91379566888a0be70ebb565dc28c54f33d7c3710ba2c89a33085defa29ace2b1ca053f893d0f67994df52a253b57ae2b4278b75f5cf1e2547
   languageName: node
   linkType: hard
 
