@@ -31,8 +31,8 @@ it in a small card right next to the element.
 
 ## Screenshots
 
-| Text | Image |
-|:---:|:---:|
+|                                    Text                                     |                                  Image                                   |
+| :-------------------------------------------------------------------------: | :----------------------------------------------------------------------: |
 | <img src="img/screenshot_text.png" alt="Inspecting a headline" width="400"> | <img src="img/screenshot_img.png" alt="Inspecting an image" width="400"> |
 
 ## Usage

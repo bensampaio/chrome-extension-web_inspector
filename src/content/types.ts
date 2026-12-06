@@ -6,7 +6,15 @@ export interface MetadataField {
 
 // Inline styles set by setStyles (functions/dom.ts); numbers are converted to pixels
 export type StyleProperty =
-	'top' | 'bottom' | 'left' | 'right' |
-	'width' | 'height' | 'display' |
-	'paddingTop' | 'paddingBottom' | 'marginTop' | 'marginBottom';
+	| 'top'
+	| 'bottom'
+	| 'left'
+	| 'right'
+	| 'width'
+	| 'height'
+	| 'display'
+	| 'paddingTop'
+	| 'paddingBottom'
+	| 'marginTop'
+	| 'marginBottom';
 export type StyleMap = Partial<Record<StyleProperty, string | number>>;

@@ -18,7 +18,7 @@ export const getMetadata = (elementToInspect: Element): MetadataField[] => {
 	const href = parseSourceURL(elementToInspect.getAttribute('href'));
 	const source = parseSourceURL(
 		elementToInspect.getAttribute('src') ||
-		elementToInspect.querySelector(':scope > source')?.getAttribute('src')
+			elementToInspect.querySelector(':scope > source')?.getAttribute('src'),
 	);
 
 	// Set Text Metadata
@@ -27,7 +27,11 @@ export const getMetadata = (elementToInspect: Element): MetadataField[] => {
 			{ id: 'font', label: chrome.i18n.getMessage('fieldFontLabel'), value: styles.fontFamily },
 			{ id: 'fsize', label: chrome.i18n.getMessage('fieldFSizeLabel'), value: styles.fontSize },
 			{ id: 'text-color', label: chrome.i18n.getMessage('fieldTextColorLabel'), value: textColor },
-			{ id: 'background-color', label: chrome.i18n.getMessage('fieldBackgroundColorLabel'), value: backgroundColor },
+			{
+				id: 'background-color',
+				label: chrome.i18n.getMessage('fieldBackgroundColorLabel'),
+				value: backgroundColor,
+			},
 		);
 	}
 
@@ -35,7 +39,11 @@ export const getMetadata = (elementToInspect: Element): MetadataField[] => {
 	if (REFERENCE_TAGS.includes(tagName)) {
 		refMetadata.push(
 			{ id: 'src', label: chrome.i18n.getMessage('fieldSourceLabel'), value: href || source },
-			{ id: 'lang', label: chrome.i18n.getMessage('fieldLangLabel'), value: elementToInspect.getAttribute('hreflang') },
+			{
+				id: 'lang',
+				label: chrome.i18n.getMessage('fieldLangLabel'),
+				value: elementToInspect.getAttribute('hreflang'),
+			},
 		);
 	}
 
@@ -45,16 +53,24 @@ export const getMetadata = (elementToInspect: Element): MetadataField[] => {
 
 		multimediaMetadata.push(
 			{ id: 'width', label: chrome.i18n.getMessage('fieldWidthLabel'), value: size.width + 'px' },
-			{ id: 'height', label: chrome.i18n.getMessage('fieldHeightLabel'), value: size.height + 'px' },
+			{
+				id: 'height',
+				label: chrome.i18n.getMessage('fieldHeightLabel'),
+				value: size.height + 'px',
+			},
 			{ id: 'src', label: chrome.i18n.getMessage('fieldSourceLabel'), value: source },
-			{ id: 'desc', label: chrome.i18n.getMessage('fieldDescLabel'), value: elementToInspect.getAttribute('alt') },
-			{ id: 'image-src', label: chrome.i18n.getMessage('fieldBackgroundImageLabel'), value: backgroundImage },
+			{
+				id: 'desc',
+				label: chrome.i18n.getMessage('fieldDescLabel'),
+				value: elementToInspect.getAttribute('alt'),
+			},
+			{
+				id: 'image-src',
+				label: chrome.i18n.getMessage('fieldBackgroundImageLabel'),
+				value: backgroundImage,
+			},
 		);
 	}
 
-	return [
-		...textMetadata,
-		...refMetadata,
-		...multimediaMetadata,
-	];
+	return [...textMetadata, ...refMetadata, ...multimediaMetadata];
 };

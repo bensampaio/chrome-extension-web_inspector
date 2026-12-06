@@ -1,10 +1,16 @@
-import type { ExtensionMessage, ToggleStatusMessage, ToggleStatusResponse } from '../shared/messages';
+import type {
+	ExtensionMessage,
+	ToggleStatusMessage,
+	ToggleStatusResponse,
+} from '../shared/messages';
 
 const setIcon = (tabId: number, active: boolean): void => {
 	// Resolve from the extension root: a relative path would resolve from dist/, where the worker lives
 	const path = chrome.runtime.getURL('img/icon_' + (active ? 'active' : 'inactive') + '.png');
 
-	chrome.action.setIcon({ path: path, tabId: tabId }).catch((error: unknown) => console.error('Web Inspector: setIcon failed', error));
+	chrome.action
+		.setIcon({ path: path, tabId: tabId })
+		.catch((error: unknown) => console.error('Web Inspector: setIcon failed', error));
 };
 
 // When extension icon is clicked, ask the page to toggle and update the icon with the result
@@ -15,7 +21,10 @@ export const handleActionClick = (tab: chrome.tabs.Tab): void => {
 		return;
 	}
 
-	chrome.tabs.sendMessage<ToggleStatusMessage, ToggleStatusResponse | undefined>(tabId, { action: 'toggleStatus' })
+	chrome.tabs
+		.sendMessage<ToggleStatusMessage, ToggleStatusResponse | undefined>(tabId, {
+			action: 'toggleStatus',
+		})
 		.then((response) => {
 			if (response) {
 				setIcon(tabId, response.active);
@@ -33,7 +42,10 @@ export const handleTabUpdated = (tabId: number, changeInfo: chrome.tabs.OnUpdate
 };
 
 // When the page changes its own status (e.g. ESC key)
-export const handleMessage = (request: ExtensionMessage | undefined, sender: chrome.runtime.MessageSender): void => {
+export const handleMessage = (
+	request: ExtensionMessage | undefined,
+	sender: chrome.runtime.MessageSender,
+): void => {
 	if (request && request.action === 'statusChanged' && sender.tab?.id !== undefined) {
 		setIcon(sender.tab.id, request.active);
 	}

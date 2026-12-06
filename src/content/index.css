@@ -3,12 +3,14 @@
 }
 
 .chrome-extension-wi-element:hover {
-	background-color: #F8F8F8;
+	background-color: #f8f8f8;
 }
 
 .chrome-extension-wi-content_box {
-	font-family: "HelveticaNeue-Light", "Helvetica Neue Light", "Helvetica Neue", Helvetica, Arial, "Lucida Grande", sans-serif;
-	font-size : 13px;
+	font-family:
+		'HelveticaNeue-Light', 'Helvetica Neue Light', 'Helvetica Neue', Helvetica, Arial,
+		'Lucida Grande', sans-serif;
+	font-size: 13px;
 	line-height: 1.5em;
 	text-align: left;
 	min-width: 350px;
@@ -16,7 +18,7 @@
 	left: -100px;
 	padding: 0;
 	margin: 0;
-	border: 10px solid #EEE;
+	border: 10px solid #eee;
 	-webkit-box-sizing: content-box;
 	-moz-box-sizing: content-box;
 	box-sizing: content-box;
@@ -37,12 +39,12 @@
 	width: 2em;
 	height: 2em;
 	text-align: center;
-	border: 2px solid #FFF;
+	border: 2px solid #fff;
 	background-color: #000;
 	-webkit-border-radius: 2em;
 	-moz-border-radius: 2em;
 	border-radius: 2em;
-	color: #FFF;
+	color: #fff;
 	position: absolute;
 	cursor: pointer;
 }
@@ -71,7 +73,7 @@
 .chrome-extension-wi-content_box > .chrome-extension-wi-filler_box {
 	padding: 0;
 	margin: 0;
-	background: #EEE;
+	background: #eee;
 	color: #000;
 }
 
@@ -84,7 +86,10 @@
 }
 
 .chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field {
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field {
 	padding: 0;
 	margin: 0;
 	border: 0;
@@ -93,37 +98,84 @@
 	background: transparent;
 }
 
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > label, 
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > span,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a {
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> label,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> span,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a {
 	color: inherit;
 	background: transparent;
 	display: inline;
 }
 
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > label {
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> label {
 	font-weight: bold;
 	margin-right: 5px;
 	display: inline;
-
 }
 
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:link,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:visited,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:active,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:hover {
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:link,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:visited,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:active,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:hover {
 	word-break: break-all;
 	outline: none;
-	color: #0B64C0;
+	color: #0b64c0;
 }
 
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:link,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:visited,
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:active {
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:link,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:visited,
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:active {
 	text-decoration: none;
 }
 
-.chrome-extension-wi-content_box > .chrome-extension-wi-data_box > form > .chrome-extension-wi-data_field > a:hover {
+.chrome-extension-wi-content_box
+	> .chrome-extension-wi-data_box
+	> form
+	> .chrome-extension-wi-data_field
+	> a:hover {
 	text-decoration: underline;
 	cursor: pointer;
 }

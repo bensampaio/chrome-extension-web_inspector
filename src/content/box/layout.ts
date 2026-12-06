@@ -23,7 +23,16 @@ export const getBoxWidth = (minWidth: number, elementWidth: number): number => {
 	return elementWidth > minWidth ? elementWidth : minWidth;
 };
 
-export const computeBoxLayout = ({ elementRect, scrollX, scrollY, windowWidth, viewportHeight, boxWidth, boxBorder, dataHeight }: BoxLayoutInput): BoxLayout => {
+export const computeBoxLayout = ({
+	elementRect,
+	scrollX,
+	scrollY,
+	windowWidth,
+	viewportHeight,
+	boxWidth,
+	boxBorder,
+	dataHeight,
+}: BoxLayoutInput): BoxLayout => {
 	const elementWidth = elementRect.width;
 	const elementHeight = elementRect.height;
 
@@ -56,8 +65,7 @@ export const computeBoxLayout = ({ elementRect, scrollX, scrollY, windowWidth, v
 		fillerBoxStyles.right = 'initial';
 
 		closeButtonSide = 'left';
-	}
-	else {
+	} else {
 		contentBoxStyles.left = boxPosition.left;
 		contentBoxStyles.right = 'initial';
 
@@ -80,8 +88,7 @@ export const computeBoxLayout = ({ elementRect, scrollX, scrollY, windowWidth, v
 
 		fillerBoxStyles.top = 'initial';
 		fillerBoxStyles.bottom = 0;
-	}
-	else {
+	} else {
 		contentBoxStyles.top = boxPosition.top;
 		contentBoxStyles.bottom = 'initial';
 
@@ -99,10 +106,14 @@ export const computeBoxLayout = ({ elementRect, scrollX, scrollY, windowWidth, v
 		fillerBoxStyles.width = boxWidth - elementWidth;
 		fillerBoxStyles.height = elementHeight;
 		fillerBoxStyles.display = 'block';
-	}
-	else {
+	} else {
 		fillerBoxStyles.display = 'none';
 	}
 
-	return { contentBox: contentBoxStyles, dataBox: dataBoxStyles, fillerBox: fillerBoxStyles, closeButtonSide };
+	return {
+		contentBox: contentBoxStyles,
+		dataBox: dataBoxStyles,
+		fillerBox: fillerBoxStyles,
+		closeButtonSide,
+	};
 };

@@ -40,8 +40,7 @@ export const toggleInspector = (): boolean => {
 
 	if (active) {
 		activate();
-	}
-	else {
+	} else {
 		deactivate();
 	}
 

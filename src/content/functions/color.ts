@@ -1,9 +1,9 @@
 const RGB_REGEX = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/;
-const HEX_DIGITS = ['0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'];
+const HEX_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'];
 
 const hex = (x: string): string => {
 	const n = Number(x);
-	return isNaN(n) ? '00' : HEX_DIGITS[(n - n % 16) / 16] + HEX_DIGITS[n % 16];
+	return isNaN(n) ? '00' : HEX_DIGITS[(n - (n % 16)) / 16] + HEX_DIGITS[n % 16];
 };
 
 export const rgbToHex = (rgb: string): string => {

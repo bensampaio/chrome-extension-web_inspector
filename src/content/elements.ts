@@ -1,5 +1,10 @@
 import { hideBox, showBox } from './box';
-import { CONTAINER_SELECTOR, CSS_CLASS, INSPECTABLE_SELECTOR, WITHOUT_CONTAINERS_SELECTOR } from './constants';
+import {
+	CONTAINER_SELECTOR,
+	CSS_CLASS,
+	INSPECTABLE_SELECTOR,
+	WITHOUT_CONTAINERS_SELECTOR,
+} from './constants';
 import { isElement } from './functions/dom';
 
 // Elements currently marked as inspectable
@@ -7,7 +12,9 @@ const tracked = new Set<Element>();
 
 // Inspectable descendants of root that don't contain any containers
 export const findInspectableElements = (root: ParentNode): Element[] => {
-	return [...root.querySelectorAll(INSPECTABLE_SELECTOR)].filter((element) => element.matches(WITHOUT_CONTAINERS_SELECTOR));
+	return [...root.querySelectorAll(INSPECTABLE_SELECTOR)].filter((element) =>
+		element.matches(WITHOUT_CONTAINERS_SELECTOR),
+	);
 };
 
 const handleElementClick = (event: Event): void => {
@@ -41,10 +48,16 @@ const resetElements = (): void => {
 
 const handleElementCreated = (node: Element): void => {
 	if (!node.classList.contains(CSS_CLASS.CONTENT_BOX)) {
-		const newElements = findInspectableElements(node).filter((element) => !element.classList.contains(CSS_CLASS.ELEMENT));
+		const newElements = findInspectableElements(node).filter(
+			(element) => !element.classList.contains(CSS_CLASS.ELEMENT),
+		);
 
 		// If the created DOM is a inspectable element and doesn't contain any containers
-		if (!node.classList.contains(CSS_CLASS.ELEMENT) && node.matches(INSPECTABLE_SELECTOR) && !node.querySelector(CONTAINER_SELECTOR)) {
+		if (
+			!node.classList.contains(CSS_CLASS.ELEMENT) &&
+			node.matches(INSPECTABLE_SELECTOR) &&
+			!node.querySelector(CONTAINER_SELECTOR)
+		) {
 			newElements.push(node);
 		}
 

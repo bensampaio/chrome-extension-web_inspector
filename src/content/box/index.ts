@@ -18,7 +18,9 @@ let openBox: OpenBox | null = null;
 
 // Switch a color field between its RGB and HEX values
 const handleColorChange = (event: Event): void => {
-	const select = isElement(event.target) ? event.target.closest('select.' + CSS_CLASS.COLOR_SELECT) : null;
+	const select = isElement(event.target)
+		? event.target.closest('select.' + CSS_CLASS.COLOR_SELECT)
+		: null;
 
 	// The select and its field are created by this script, so instanceof is reliable here
 	if (!(select instanceof HTMLSelectElement)) {
@@ -39,18 +41,24 @@ const handleColorChange = (event: Event): void => {
 	field.dataset.rgb = rgbValue;
 	field.dataset.hex = hexValue;
 
-	switch(colorType) {
+	switch (colorType) {
 		case 'rgb':
 			field.textContent = rgbValue;
-		break;
+			break;
 
 		case 'hex':
 			field.textContent = hexValue;
-		break;
+			break;
 	}
 };
 
-const positionBox = ({ element: elementToInspect, contentBox, dataBox, fillerBox, closeButton }: OpenBox): void => {
+const positionBox = ({
+	element: elementToInspect,
+	contentBox,
+	dataBox,
+	fillerBox,
+	closeButton,
+}: OpenBox): void => {
 	const contentBoxComputed = getComputedStyle(contentBox);
 
 	// Measure before applying the width, which can change the viewport height (a horizontal scrollbar may appear)

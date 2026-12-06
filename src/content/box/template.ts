@@ -6,31 +6,29 @@ import type { MetadataField } from '../types';
 export const renderFields = (metadata: MetadataField[]): string => {
 	let htmlMetadata = '<form>';
 
-	for(let i = 0; i < metadata.length; i++) {
+	for (let i = 0; i < metadata.length; i++) {
 		const field = metadata[i];
 
 		if (field.value) {
 			const value = escape(field.value);
 
-			htmlMetadata+=
+			htmlMetadata +=
 				`<div class="${CSS_CLASS.DATA_FIELD}">
 					<label for="${field.id}">${escape(field.label)}:</label>` +
-					(field.id.indexOf('src') != -1 ?
-						`<a href="${value}" target="_blank">${value}</a>` :
-						`<span>${value}</span>`
-					) +
-					(field.id.indexOf('color') != -1?
-						`<select class="${CSS_CLASS.COLOR_SELECT}">
+				(field.id.indexOf('src') != -1
+					? `<a href="${value}" target="_blank">${value}</a>`
+					: `<span>${value}</span>`) +
+				(field.id.indexOf('color') != -1
+					? `<select class="${CSS_CLASS.COLOR_SELECT}">
 							<option value="hex">HEX</option>
 							<option value="rgb" selected>RGB</option>
-						</select>` :
-						''
-					) +
+						</select>`
+					: '') +
 				'</div>';
 		}
 	}
 
-	htmlMetadata+= '</form>';
+	htmlMetadata += '</form>';
 
 	return htmlMetadata;
 };
