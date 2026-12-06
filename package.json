@@ -5,6 +5,8 @@
   "type": "module",
   "devDependencies": {
     "@crxjs/vite-plugin": "^3.0.0",
+    "@types/chrome": "^0.3.10",
+    "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },
   "engines": {
@@ -13,7 +15,8 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "tsc && vite build",
+    "typecheck": "tsc"
   },
   "packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba"
 }

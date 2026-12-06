@@ -51,8 +51,9 @@ Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/web
 
 ## Development
 
-Requires Node 22.12+ (see `.nvmrc`) and Yarn 4 (via Corepack). Built on Manifest V3
-with [Vite](https://vite.dev) and [CRXJS](https://crxjs.dev).
+Requires Node 22.12+ (see `.nvmrc`) and Yarn 4 (via Corepack). Written in
+[TypeScript](https://www.typescriptlang.org) and built on Manifest V3 with
+[Vite](https://vite.dev) and [CRXJS](https://crxjs.dev).
 
 ```
 nvm install
@@ -61,7 +62,8 @@ yarn
 yarn build
 ```
 
-- `yarn build` writes a production build of the extension to `dist/`.
+- `yarn build` type-checks the code, then writes a production build of the extension to `dist/`.
+- `yarn typecheck` only type-checks the code (Vite strips types without checking them).
 - `yarn dev` writes a development build to `dist/` and reloads the extension when you change a file.
 
 To load your local build:

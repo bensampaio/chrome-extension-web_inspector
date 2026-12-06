@@ -1,4 +1,23 @@
-import '../css/general.css';
+import './content.css';
+import type { ExtensionMessage, StatusChangedMessage, ToggleStatusResponse } from './messages';
+
+interface MetadataField {
+	id: string;
+	label: string;
+	value: string | null | undefined;
+}
+
+// Inline styles set by utils.setStyles; numbers are converted to pixels
+type StyleProperty =
+	'top' | 'bottom' | 'left' | 'right' |
+	'width' | 'height' | 'display' |
+	'paddingTop' | 'paddingBottom' | 'marginTop' | 'marginBottom';
+type StyleMap = Partial<Record<StyleProperty, string | number>>;
+
+// Computed style properties read by utils.contentSize
+type BoxProperty =
+	'paddingLeft' | 'paddingRight' | 'paddingTop' | 'paddingBottom' |
+	'borderLeftWidth' | 'borderRightWidth' | 'borderTopWidth' | 'borderBottomWidth';
 
 const wi = {
 
@@ -14,20 +33,20 @@ const wi = {
 
 	current: {
 		active: false,
-		contentBox: null,
-		element: null,
-		elements: new Set(),
+		contentBox: null as HTMLElement | null,
+		element: null as Element | null,
+		elements: new Set<Element>(),
 		observer: new MutationObserver((mutations) => {
 			mutations.forEach((mutation) => {
 				mutation.addedNodes.forEach((node) => {
 					if (node.nodeType === Node.ELEMENT_NODE) {
-						wi.events.elementCreated(node);
+						wi.events.elementCreated(node as Element);
 					}
 				});
 			});
 		}),
 
-		addElements(newElements) {
+		addElements(newElements: Element[]): void {
 			newElements.forEach((element) => {
 				element.classList.add(wi.css.ELEMENT);
 				element.addEventListener('click', wi.events.elementClick);
@@ -35,7 +54,7 @@ const wi = {
 			});
 		},
 
-		resetElements() {
+		resetElements(): void {
 			this.elements.forEach((element) => {
 				element.classList.remove(wi.css.ELEMENT);
 				element.removeEventListener('click', wi.events.elementClick);
@@ -43,7 +62,7 @@ const wi = {
 			this.elements.clear();
 		},
 
-		toggleStatus() {
+		toggleStatus(): void {
 			// Change Application Status
 			this.active = !this.active;
 
@@ -52,22 +71,25 @@ const wi = {
 
 				// Watch for elements added to the page while active
 				this.observer.observe(document.body, { childList: true, subtree: true });
+
+				// Remove Data Box when user clicks outside
+				document.addEventListener('click', wi.events.documentClicked);
+
+				// Deactivate on ESC and move Data Box on resize or scroll
+				window.addEventListener('keydown', wi.events.keyPress);
+				window.addEventListener('resize', wi.events.windowResizeOrScroll);
+				window.addEventListener('scroll', wi.events.windowResizeOrScroll);
 			}
 			else {
 				this.observer.disconnect();
 				this.resetElements();
 				wi.box.remove();
+
+				document.removeEventListener('click', wi.events.documentClicked);
+				window.removeEventListener('keydown', wi.events.keyPress);
+				window.removeEventListener('resize', wi.events.windowResizeOrScroll);
+				window.removeEventListener('scroll', wi.events.windowResizeOrScroll);
 			}
-
-			const method = this.active ? 'addEventListener' : 'removeEventListener';
-
-			// Remove Data Box when user clicks outside
-			document[method]('click', wi.events.documentClicked);
-
-			// Deactivate on ESC and move Data Box on resize or scroll
-			window[method]('keydown', wi.events.keyPress);
-			window[method]('resize', wi.events.windowResizeOrScroll);
-			window[method]('scroll', wi.events.windowResizeOrScroll);
 		},
 	},
 
@@ -100,27 +122,27 @@ const wi = {
 			'VAR'
 		],
 
-		init() {
+		init(): void {
 			this.selector = this.REFERENCE.join(',') + ',' + this.TEXT.join(',') + ',' + this.MULTIMEDIA.join(',');
 			this.containers = this.CONTENT.join(',');
 			this.filter = ':not(:has(' + this.containers + '))';
 		},
 
 		// Inspectable descendants of root that don't contain any containers
-		findIn(root) {
+		findIn(root: ParentNode): Element[] {
 			return [...root.querySelectorAll(this.selector)].filter((element) => element.matches(this.filter));
 		},
 	},
 
 	events: {
 
-		documentClicked(event) {
+		documentClicked(): void {
 			if (wi.current.active) {
 				wi.box.remove();
 			}
 		},
 
-		elementCreated(node) {
+		elementCreated(node: Element): void {
 			if (wi.current.active) {
 				const elementsLogic = wi.elements;
 
@@ -138,7 +160,7 @@ const wi = {
 			}
 		},
 
-		elementClick(event) {
+		elementClick(event: Event): void {
 			if (wi.current.active) {
 				event.preventDefault();
 				event.stopPropagation();
@@ -147,22 +169,22 @@ const wi = {
 				wi.box.remove();
 
 				// Add new box
-				wi.box.add(event.target);
+				wi.box.add(event.target as Element);
 			}
 		},
 
-		keyPress(event) {
+		keyPress(event: KeyboardEvent): void {
 			if (wi.current.active) {
 
 				// If 'ESC' is pressed deactivate and tell the background page to update the icon
 				if (event.key === 'Escape') {
 					wi.current.toggleStatus();
-					chrome.runtime.sendMessage({ action: 'statusChanged', active: wi.current.active });
+					chrome.runtime.sendMessage<StatusChangedMessage>({ action: 'statusChanged', active: wi.current.active });
 				}
 			}
 		},
 
-		windowResizeOrScroll(event) {
+		windowResizeOrScroll(): void {
 			if (wi.current.active && wi.current.contentBox && wi.current.element) {
 				wi.box.setStyles(wi.current.contentBox, wi.current.element);
 			}
@@ -172,7 +194,7 @@ const wi = {
 
 	box: {
 
-		add(elementToInspect) {
+		add(elementToInspect: Element): void {
 			const contentBox = wi.utils.createDiv(wi.css.CONTENT_BOX_CLASS);
 			const dataBox = wi.utils.createDiv(wi.css.DATA_BOX_CLASS);
 			const fillerBox = wi.utils.createDiv(wi.css.FILLER_BOX_CLASS);
@@ -217,16 +239,16 @@ const wi = {
 			});
 
 			contentBox.addEventListener('change', (event) => {
-				const select = event.target.closest('select.' + wi.css.COLOR_SELECT_CLASS);
+				const select = (event.target as Element).closest<HTMLSelectElement>('select.' + wi.css.COLOR_SELECT_CLASS);
 
 				if (!select) {
 					return;
 				}
 
-				const field = select.previousElementSibling;
+				const field = select.previousElementSibling as HTMLElement;
 
 				const colorType = select.value;
-				const rgbValue = field.dataset.rgb || field.textContent;
+				const rgbValue = field.dataset.rgb || field.textContent || '';
 				const hexValue = field.dataset.hex || wi.utils.colors.rgb2hex(rgbValue);
 
 				// Set values
@@ -260,10 +282,10 @@ const wi = {
 			wi.current.element = elementToInspect;
 		},
 
-		getMetadata(elementToInspect) {
-			const textMetadata = [];
-			const refMetadata = [];
-			const multimediaMetadata = [];
+		getMetadata(elementToInspect: Element): MetadataField[] {
+			const textMetadata: MetadataField[] = [];
+			const refMetadata: MetadataField[] = [];
+			const multimediaMetadata: MetadataField[] = [];
 
 			const styles = getComputedStyle(elementToInspect);
 			const tagName = elementToInspect.tagName;
@@ -315,10 +337,10 @@ const wi = {
 			];
 		},
 
-		setStyles(contentBox, elementToInspect) {
-			const dataBox = contentBox.querySelector(':scope > .' + wi.css.DATA_BOX_CLASS);
-			const fillerBox = contentBox.querySelector(':scope > .' + wi.css.FILLER_BOX_CLASS);
-			const closeButton = contentBox.querySelector(':scope > .' + wi.css.CLOSE_BUTTON_CLASS);
+		setStyles(contentBox: HTMLElement, elementToInspect: Element): void {
+			const dataBox = contentBox.querySelector<HTMLElement>(':scope > .' + wi.css.DATA_BOX_CLASS)!;
+			const fillerBox = contentBox.querySelector<HTMLElement>(':scope > .' + wi.css.FILLER_BOX_CLASS)!;
+			const closeButton = contentBox.querySelector<HTMLElement>(':scope > .' + wi.css.CLOSE_BUTTON_CLASS)!;
 			const contentBoxComputed = getComputedStyle(contentBox);
 
 			const windowWidth = window.innerWidth;
@@ -353,9 +375,9 @@ const wi = {
 			const fitsAbove = elementRect.top - dataHeight - boxBorder >= 0;
 			const openUpwards = !fitsBelow && fitsAbove;
 
-			const contentBoxStyles = {};
-			const dataBoxStyles = {};
-			const fillerBoxStyles = {};
+			const contentBoxStyles: StyleMap = {};
+			const dataBoxStyles: StyleMap = {};
+			const fillerBoxStyles: StyleMap = {};
 
 			closeButton.classList.add('top');
 
@@ -424,7 +446,7 @@ const wi = {
 		},
 
 
-		remove() {
+		remove(): void {
 			wi.current.contentBox?.remove();
 			wi.current.contentBox = null;
 			wi.current.element = null;
@@ -438,7 +460,7 @@ const wi = {
 			rgbRegex: /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/,
 			hexDigits: ['0','1','2','3','4','5','6','7','8','9','a','b','c','d','e','f'],
 
-			rgb2hex(rgb) {
+			rgb2hex(rgb: string): string {
 				const match = rgb.match(this.rgbRegex);
 
 				// Leave values that aren't plain rgb() (e.g. rgba with alpha) untouched
@@ -449,12 +471,13 @@ const wi = {
 				return '#' + this.hex(match[1]) + this.hex(match[2]) + this.hex(match[3]);
 			},
 
-			hex(x) {
-				return isNaN(x) ? '00' : this.hexDigits[(x - x % 16) / 16] + this.hexDigits[x % 16];
+			hex(x: string): string {
+				const n = Number(x);
+				return isNaN(n) ? '00' : this.hexDigits[(n - n % 16) / 16] + this.hexDigits[n % 16];
 			},
 		},
 
-		createDiv(className, text) {
+		createDiv(className: string, text?: string): HTMLDivElement {
 			const div = document.createElement('div');
 			div.className = className;
 
@@ -466,16 +489,16 @@ const wi = {
 		},
 
 		// Apply a map of styles, adding 'px' to numeric values like jQuery's .css() did
-		setStyles(element, styles) {
-			for (const [property, value] of Object.entries(styles)) {
+		setStyles(element: HTMLElement, styles: StyleMap): void {
+			for (const [property, value] of Object.entries(styles) as [StyleProperty, string | number][]) {
 				element.style[property] = typeof value === 'number' ? value + 'px' : value;
 			}
 		},
 
 		// Content-box size (what jQuery's .width() / .height() returned)
-		contentSize(element, styles) {
+		contentSize(element: Element, styles: CSSStyleDeclaration): { width: number; height: number } {
 			const rect = element.getBoundingClientRect();
-			const px = (property) => parseFloat(styles[property]) || 0;
+			const px = (property: BoxProperty): number => parseFloat(styles[property]) || 0;
 
 			return {
 				width: rect.width - px('paddingLeft') - px('paddingRight') - px('borderLeftWidth') - px('borderRightWidth'),
@@ -483,7 +506,7 @@ const wi = {
 			};
 		},
 
-		escapeHtml(str) {
+		escapeHtml(str: string): string {
 			return String(str)
 				.replace(/&/g, '&amp;')
 				.replace(/</g, '&lt;')
@@ -492,16 +515,16 @@ const wi = {
 				.replace(/'/g, '&#39;');
 		},
 
-		parseColor(str) {
+		parseColor(str: string): string {
 			return str == 'transparent' ? '' : str;
 		},
 
-		parseBackgroundImage(str) {
+		parseBackgroundImage(str: string): string {
 			const match = str.match(/^url\(["']?(.*?)["']?\)$/);
-			return match ? this.parseSourceURL(match[1]) : '';
+			return match ? this.parseSourceURL(match[1]) ?? '' : '';
 		},
 
-		parseSourceURL(str) {
+		parseSourceURL(str: string | null | undefined): string | null | undefined {
 			if (str && str.indexOf('://') == -1) {
 				str = window.location.protocol + '//' + window.location.host + (window.location.port ? ':' + window.location.port : '' ) + (str.charAt(0) == '/' ? '' : '/') + str;
 			}
@@ -516,7 +539,7 @@ const wi = {
 wi.elements.init();
 
 // When the extension icon is clicked the background page asks to toggle
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((request: ExtensionMessage | undefined, _sender, sendResponse: (response: ToggleStatusResponse) => void) => {
 	if (request && request.action === 'toggleStatus') {
 		wi.current.toggleStatus();
 		sendResponse({ active: wi.current.active });

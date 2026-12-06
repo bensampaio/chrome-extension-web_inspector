@@ -1,19 +1,27 @@
-// The content script (init.js) owns the active/inactive state of each tab.
+import type { ExtensionMessage, ToggleStatusMessage, ToggleStatusResponse } from './messages';
+
+// The content script (content.ts) owns the active/inactive state of each tab.
 // This service worker keeps no state, because MV3 may stop it at any time.
 
-const setIcon = (tabId, active) => {
+const setIcon = (tabId: number, active: boolean): void => {
 	// Resolve from the extension root: a relative path would resolve from dist/, where the worker lives
 	const path = chrome.runtime.getURL('img/icon_' + (active ? 'active' : 'inactive') + '.png');
 
-	chrome.action.setIcon({ path: path, tabId: tabId }).catch((error) => console.error('Web Inspector: setIcon failed', error));
+	chrome.action.setIcon({ path: path, tabId: tabId }).catch((error: unknown) => console.error('Web Inspector: setIcon failed', error));
 };
 
 // When extension icon is clicked, ask the page to toggle and update the icon with the result
 chrome.action.onClicked.addListener((tab) => {
-	chrome.tabs.sendMessage(tab.id, { action: 'toggleStatus' })
+	const tabId = tab.id;
+
+	if (tabId === undefined) {
+		return;
+	}
+
+	chrome.tabs.sendMessage<ToggleStatusMessage, ToggleStatusResponse | undefined>(tabId, { action: 'toggleStatus' })
 		.then((response) => {
 			if (response) {
-				setIcon(tab.id, response.active);
+				setIcon(tabId, response.active);
 			}
 		})
 		// Pages without the content script (chrome://, Web Store, tabs opened before install)
@@ -28,8 +36,8 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 // When the page changes its own status (e.g. ESC key)
-chrome.runtime.onMessage.addListener((request, sender) => {
-	if (request && request.action === 'statusChanged' && sender && sender.tab) {
+chrome.runtime.onMessage.addListener((request: ExtensionMessage | undefined, sender) => {
+	if (request && request.action === 'statusChanged' && sender.tab?.id !== undefined) {
 		setIcon(sender.tab.id, request.active);
 	}
 });
