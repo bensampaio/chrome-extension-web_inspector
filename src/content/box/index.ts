@@ -1,3 +1,4 @@
+import { darkModeQuery } from '../functions/background';
 import { formatColor } from '../functions/color';
 import { createElement, isElement, setStyles } from '../functions/dom';
 import { getMetadata } from '../metadata';
@@ -5,7 +6,7 @@ import boxStyles from './box.css?inline';
 import { BOX_CLASS } from './constants';
 import { computeBoxLayout, getBoxWidth } from './layout';
 import { renderFields } from './template';
-import { applyTheme, darkModeQuery } from './theme';
+import { applyTheme } from './theme';
 
 // Unstyled custom element hosting the Data Box in a closed shadow root, which keeps page styles out.
 // A custom tag never matches INSPECTABLE_LEAF_SELECTOR, so elements.ts ignores it.

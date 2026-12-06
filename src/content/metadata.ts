@@ -1,58 +1,395 @@
-import { MULTIMEDIA_SELECTOR, REFERENCE_SELECTOR } from './constants';
+import {
+	EMBEDDED_SELECTOR,
+	FORM_SELECTOR,
+	MULTIMEDIA_SELECTOR,
+	TEXT_CONTROL_SELECTOR,
+} from './constants';
+import { getEffectiveBackground } from './functions/background';
 import { parseColor } from './functions/color';
+import { composite, contrast, toCss, toRgba } from './functions/contrast';
 import { getContentSize } from './functions/dom';
 import { parseBackgroundImage, parseSourceURL } from './functions/url';
-import type { MetadataField } from './types';
+import type { FieldKind, MetadataField } from './types';
 
-const field = (id: string, messageName: string, value: MetadataField['value']): MetadataField => ({
-	id,
-	label: chrome.i18n.getMessage(messageName),
-	value,
-});
+type Value = MetadataField['value'];
 
-export const getMetadata = (elementToInspect: Element): MetadataField[] => {
-	const styles = getComputedStyle(elementToInspect);
-	const backgroundImage = parseBackgroundImage(styles.backgroundImage);
-	const href = parseSourceURL(elementToInspect.getAttribute('href'));
-	const source = parseSourceURL(
-		elementToInspect.getAttribute('src') ||
-			elementToInspect.querySelector(':scope > source')?.getAttribute('src'),
-	);
+// WCAG 2 text contrast minimums (1.4.3 and 1.4.6); large text is 24px, or 18.66px (14pt) when bold
+const CONTRAST_MINIMUMS = { normal: { aa: 4.5, aaa: 7 }, large: { aa: 3, aaa: 4.5 } };
+const LARGE_TEXT_SIZE = 24;
+const LARGE_BOLD_TEXT_SIZE = 18.66;
+const BOLD_WEIGHT = 700;
 
-	// matches() is case-insensitive for HTML elements, unlike comparing tagName
-	const isReference = elementToInspect.matches(REFERENCE_SELECTOR);
-	const isMultimedia = elementToInspect.matches(MULTIMEDIA_SELECTOR) || !!backgroundImage;
-	const size = isMultimedia ? getContentSize(elementToInspect, styles) : null;
+// Page elements share this script's window (no frames are inspected), so instanceof is reliable
+
+const message = (name: string, substitutions?: string | string[]): string =>
+	chrome.i18n.getMessage(name, substitutions);
+
+const field = (
+	id: string,
+	messageName: string,
+	value: Value,
+	kind: FieldKind = 'text',
+): MetadataField => ({ id, label: message(messageName), value, kind });
+
+const urlField = (id: string, messageName: string, value: Value): MetadataField =>
+	field(id, messageName, parseSourceURL(value), 'url');
+
+// Describe the boolean attributes the element has, e.g. "Plays automatically, Muted"
+const listFlags = (element: Element, flags: Record<string, string>): string =>
+	Object.entries(flags)
+		.filter(([attribute]) => element.hasAttribute(attribute))
+		.map(([, messageName]) => message(messageName))
+		.join(', ');
+
+const PLAYBACK_FLAGS = {
+	autoplay: 'playbackAutoplay',
+	muted: 'playbackMuted',
+	loop: 'playbackLoop',
+	controls: 'playbackControls',
+};
+
+const STATE_FLAGS = {
+	required: 'stateRequired',
+	disabled: 'stateDisabled',
+	readonly: 'stateReadOnly',
+	multiple: 'stateMultiple',
+	checked: 'stateChecked',
+};
+
+// Plain names for kinds of form controls, by input type or tag name. Unlisted input types (and
+// hidden ones, which can't be clicked) show no type.
+const CONTROL_TYPES: Record<string, string> = {
+	button: 'controlButton',
+	checkbox: 'controlCheckbox',
+	color: 'controlColor',
+	date: 'controlDate',
+	'datetime-local': 'controlDateTime',
+	email: 'controlEmail',
+	file: 'controlFile',
+	image: 'controlButton',
+	listbox: 'controlListBox',
+	meter: 'controlMeter',
+	month: 'controlMonth',
+	number: 'controlNumber',
+	output: 'controlOutput',
+	password: 'controlPassword',
+	progress: 'controlProgress',
+	radio: 'controlRadio',
+	range: 'controlRange',
+	reset: 'controlButton',
+	search: 'controlSearch',
+	select: 'controlSelect',
+	submit: 'controlButton',
+	tel: 'controlTel',
+	text: 'controlText',
+	textarea: 'controlTextArea',
+	time: 'controlTime',
+	url: 'controlUrl',
+	week: 'controlWeek',
+};
+
+const uiLanguage = chrome.i18n.getUILanguage();
+const languageNames = new Intl.DisplayNames(uiLanguage, { type: 'language' });
+
+// Language code to its name in the user's language, e.g. "fr" -> "French"
+const getLanguageName = (code: string): string => {
+	try {
+		return languageNames.of(code) ?? code;
+	} catch {
+		return code;
+	}
+};
+
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// A machine-readable date (time, del and ins datetime attribute) as a readable one in the user's
+// language. Other formats (durations, months, times alone) are shown as written.
+const formatDateTime = (value: string | null): string | null => {
+	if (!value) {
+		return value;
+	}
+
+	const dateOnly = value.match(DATE_ONLY);
+
+	if (dateOnly) {
+		// Built from its parts: Date.parse() reads a date alone as UTC, which can shift the day
+		const [, year, month, day] = dateOnly.map(Number);
+		return new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'long' }).format(
+			new Date(year ?? 0, (month ?? 1) - 1, day),
+		);
+	}
+
+	const timestamp = /^\d{4}-\d{2}-\d{2}[T ]/.test(value) ? Date.parse(value) : Number.NaN;
+
+	return Number.isNaN(timestamp)
+		? value
+		: new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'long', timeStyle: 'short' }).format(
+				timestamp,
+			);
+};
+
+const formatSize = (width: number, height: number): string =>
+	`${Math.round(width)} × ${Math.round(height)}px`;
+
+// 75 -> "1:15", 3700 -> "1:01:40"
+const formatDuration = (seconds: number): string => {
+	const total = Math.round(seconds);
+	const parts = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60];
+	// Hours only when there are any; the leading part isn't zero-padded
+	const [first, ...rest] = parts[0] ? parts : parts.slice(1);
+
+	return [String(first), ...rest.map((part) => String(part).padStart(2, '0'))].join(':');
+};
+
+const showsText = (element: Element): boolean =>
+	element.matches(TEXT_CONTROL_SELECTOR) ||
+	(!element.matches(`${MULTIMEDIA_SELECTOR}, ${EMBEDDED_SELECTOR}, ${FORM_SELECTOR}`) &&
+		!!element.textContent?.trim());
+
+// Contrast of the text against what's actually behind it, with the WCAG level it reaches
+const getContrast = (element: Element, styles: CSSStyleDeclaration): string | null => {
+	const text = toRgba(styles.color);
+
+	if (text.a === 0) {
+		return null;
+	}
+
+	const background = getEffectiveBackground(element);
+	const ratio = contrast(composite(text, background.color), background.color);
+
+	const size = Number.parseFloat(styles.fontSize);
+	const isLarge =
+		size >= LARGE_TEXT_SIZE ||
+		(size >= LARGE_BOLD_TEXT_SIZE && Number.parseFloat(styles.fontWeight) >= BOLD_WEIGHT);
+	const minimums = CONTRAST_MINIMUMS[isLarge ? 'large' : 'normal'];
+	const level =
+		ratio >= minimums.aaa ? 'contrastAAA' : ratio >= minimums.aa ? 'contrastAA' : 'contrastFail';
+
+	// Truncated, not rounded: WCAG doesn't round, so 4.499:1 fails AA
+	const value = message('contrastValue', [
+		(Math.floor(ratio * 100) / 100).toString(),
+		message(level),
+	]);
+
+	return background.hasImage ? `${value} ${message('contrastApproximate')}` : value;
+};
+
+const getTextFields = (element: Element, styles: CSSStyleDeclaration): MetadataField[] => {
+	if (!showsText(element)) {
+		return [];
+	}
 
 	return [
-		...(elementToInspect.textContent
-			? [
-					field('font', 'fieldFontLabel', styles.fontFamily),
-					field('fsize', 'fieldFSizeLabel', styles.fontSize),
-					field('text-color', 'fieldTextColorLabel', parseColor(styles.color)),
-					field(
-						'background-color',
-						'fieldBackgroundColorLabel',
-						parseColor(styles.backgroundColor),
-					),
-				]
-			: []),
+		field('font', 'fieldFontLabel', styles.fontFamily),
+		field('font-size', 'fieldFSizeLabel', styles.fontSize),
+		field('font-weight', 'fieldFontWeightLabel', styles.fontWeight),
+		field(
+			'font-style',
+			'fieldFontStyleLabel',
+			styles.fontStyle === 'normal' ? null : styles.fontStyle,
+		),
+		field('line-height', 'fieldLineHeightLabel', styles.lineHeight),
+		field(
+			'letter-spacing',
+			'fieldLetterSpacingLabel',
+			styles.letterSpacing === 'normal' ? null : styles.letterSpacing,
+		),
+		field('text-color', 'fieldTextColorLabel', parseColor(styles.color), 'color'),
+		field(
+			'background-color',
+			'fieldBackgroundColorLabel',
+			toCss(getEffectiveBackground(element).color),
+			'color',
+		),
+		field('contrast', 'fieldContrastLabel', getContrast(element, styles)),
+	];
+};
 
-		...(isReference
-			? [
-					field('ref-src', 'fieldSourceLabel', href || source),
-					field('lang', 'fieldLangLabel', elementToInspect.getAttribute('hreflang')),
-				]
-			: []),
+// The link the element is or is inside of, so clicking any part of a link (or a card link
+// wrapping a whole block) shows where it goes
+const getLinkFields = (element: Element): MetadataField[] => {
+	const link = element.closest('a[href]');
 
-		...(size
-			? [
-					field('width', 'fieldWidthLabel', `${Math.round(size.width)}px`),
-					field('height', 'fieldHeightLabel', `${Math.round(size.height)}px`),
-					field('src', 'fieldSourceLabel', source),
-					field('desc', 'fieldDescLabel', elementToInspect.getAttribute('alt')),
-					field('image-src', 'fieldBackgroundImageLabel', backgroundImage),
-				]
+	if (!link) {
+		return [];
+	}
+
+	const download = link.getAttribute('download');
+	const opensInNewTab = link.getAttribute('target')?.toLowerCase() === '_blank';
+
+	return [
+		urlField('link', 'fieldLinkLabel', link.getAttribute('href')),
+		field('link-new-tab', 'fieldNewTabLabel', opensInNewTab ? message('yes') : null),
+		field(
+			'link-download',
+			'fieldDownloadLabel',
+			download === null ? null : download || message('yes'),
+		),
+	];
+};
+
+// Where media and embedded content come from: what the browser actually loaded (srcset,
+// <picture> and <source> pick one of several) or else the declared source
+const getSource = (element: Element): Value => {
+	if (element instanceof HTMLObjectElement) {
+		return element.getAttribute('data');
+	}
+
+	if (element instanceof HTMLImageElement || element instanceof HTMLMediaElement) {
+		return (
+			element.currentSrc ||
+			element.getAttribute('src') ||
+			element.querySelector(':scope > source')?.getAttribute('src')
+		);
+	}
+
+	return element.getAttribute('src');
+};
+
+// Size of the image, video or canvas bitmap, which the page may display scaled
+const getIntrinsicSize = (element: Element): string | null => {
+	const [width, height] =
+		element instanceof HTMLImageElement
+			? [element.naturalWidth, element.naturalHeight]
+			: element instanceof HTMLVideoElement
+				? [element.videoWidth, element.videoHeight]
+				: element instanceof HTMLCanvasElement
+					? [element.width, element.height]
+					: [0, 0];
+
+	return width && height ? formatSize(width, height) : null;
+};
+
+// Alt text, telling apart images marked as decorative (alt="") from those missing it
+const getAlt = (element: Element): Value => {
+	if (!(element instanceof HTMLImageElement)) {
+		return null;
+	}
+
+	const alt = element.getAttribute('alt');
+
+	return alt === null ? message('altMissing') : alt.trim() || message('altDecorative');
+};
+
+const getMediaFields = (element: Element): MetadataField[] => {
+	if (!(element instanceof HTMLMediaElement)) {
+		return [];
+	}
+
+	// Captions, subtitles and audio descriptions, by their label or else their language (chapters
+	// and metadata tracks aren't meant to be read)
+	const captions = [
+		...element.querySelectorAll(':scope > track:not([kind="chapters" i], [kind="metadata" i])'),
+	]
+		.map((track) => {
+			const language = track.getAttribute('srclang');
+			return track.getAttribute('label') || (language && getLanguageName(language));
+		})
+		.filter(Boolean)
+		.join(', ');
+
+	return [
+		field(
+			'duration',
+			'fieldDurationLabel',
+			Number.isFinite(element.duration) ? formatDuration(element.duration) : null,
+		),
+		urlField('poster', 'fieldPosterLabel', element.getAttribute('poster')),
+		field('captions', 'fieldCaptionsLabel', captions),
+		field('playback', 'fieldPlaybackLabel', listFlags(element, PLAYBACK_FLAGS)),
+	];
+};
+
+const getVisualFields = (element: Element, styles: CSSStyleDeclaration): MetadataField[] => {
+	const backgroundImage = parseBackgroundImage(styles.backgroundImage);
+	const isEmbedded = element.matches(`${MULTIMEDIA_SELECTOR}, ${EMBEDDED_SELECTOR}`);
+
+	if (!isEmbedded && !backgroundImage) {
+		return [];
+	}
+
+	const size = getContentSize(element, styles);
+
+	return [
+		field('width', 'fieldWidthLabel', `${Math.round(size.width)}px`),
+		field('height', 'fieldHeightLabel', `${Math.round(size.height)}px`),
+		field('intrinsic-size', 'fieldIntrinsicSizeLabel', getIntrinsicSize(element)),
+		...(isEmbedded ? [urlField('src', 'fieldSourceLabel', getSource(element))] : []),
+		field('alt', 'fieldDescLabel', getAlt(element)),
+		...getMediaFields(element),
+		urlField('background-image', 'fieldBackgroundImageLabel', backgroundImage),
+	];
+};
+
+// Accessible label of a form control: its <label> elements, else aria-label
+const getControlLabel = (element: Element): Value => {
+	const labels =
+		'labels' in element && element.labels instanceof NodeList
+			? [...element.labels].map((label) => label.textContent?.trim()).filter(Boolean)
+			: [];
+
+	return labels.join(', ') || element.getAttribute('aria-label');
+};
+
+// Values are left out on purpose, as they may be private (passwords, personal details); only
+// meters, progress bars and outputs, which display their value, show it
+const getFormFields = (element: Element): MetadataField[] => {
+	if (!element.matches(FORM_SELECTOR)) {
+		return [];
+	}
+
+	// Buttons all read as "Button" whatever their type; selects are dropdowns unless they show
+	// several options at once
+	const typeKey =
+		element instanceof HTMLInputElement
+			? element.type
+			: element instanceof HTMLSelectElement && (element.multiple || element.size > 1)
+				? 'listbox'
+				: element.localName;
+	const typeMessage = CONTROL_TYPES[typeKey];
+	const value =
+		element instanceof HTMLMeterElement || element instanceof HTMLProgressElement
+			? `${element.value} / ${element.max}`
+			: element instanceof HTMLOutputElement
+				? element.value
+				: null;
+
+	return [
+		field('control-type', 'fieldTypeLabel', typeMessage && message(typeMessage)),
+		field('control-label', 'fieldControlLabel', getControlLabel(element)),
+		field('placeholder', 'fieldPlaceholderLabel', element.getAttribute('placeholder')),
+		field('control-state', 'fieldStateLabel', listFlags(element, STATE_FLAGS)),
+		field('control-value', 'fieldValueLabel', value),
+	];
+};
+
+// Attributes that hold information the page doesn't show as text
+const getAttributeFields = (element: Element): MetadataField[] => {
+	// SVG titles are a <title> child rather than an attribute
+	const title =
+		element.getAttribute('title') ??
+		(element.localName === 'svg' ? element.querySelector(':scope > title')?.textContent : null);
+
+	return [
+		field('title', 'fieldTitleLabel', title),
+		...(element.matches('time, del, ins')
+			? [field('datetime', 'fieldDateTimeLabel', formatDateTime(element.getAttribute('datetime')))]
 			: []),
+		...(element.matches('q, blockquote, del, ins')
+			? [urlField('cite', 'fieldCiteLabel', element.getAttribute('cite'))]
+			: []),
+	];
+};
+
+// Fields to show in the Data Box. Empty values are skipped when rendering.
+export const getMetadata = (element: Element): MetadataField[] => {
+	const styles = getComputedStyle(element);
+
+	return [
+		...getTextFields(element, styles),
+		...getFormFields(element),
+		...getVisualFields(element, styles),
+		...getLinkFields(element),
+		...getAttributeFields(element),
 	];
 };

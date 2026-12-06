@@ -55,16 +55,28 @@
 		"message": "Description"
 	},
 
-	"fieldLangLabel": {
-		"message": "Language"
-	},
-
 	"fieldFontLabel": {
 		"message": "Font"
 	},
 
 	"fieldFSizeLabel": {
-		"message": "Size"
+		"message": "Font Size"
+	},
+
+	"fieldFontWeightLabel": {
+		"message": "Font Weight"
+	},
+
+	"fieldFontStyleLabel": {
+		"message": "Font Style"
+	},
+
+	"fieldLineHeightLabel": {
+		"message": "Line Height"
+	},
+
+	"fieldLetterSpacingLabel": {
+		"message": "Letter Spacing"
 	},
 
 	"fieldTextColorLabel": {
@@ -75,7 +87,249 @@
 		"message": "Background Color"
 	},
 
+	"fieldContrastLabel": {
+		"message": "Contrast"
+	},
+
+	"contrastValue": {
+		"message": "$RATIO$:1, $LEVEL$",
+		"placeholders": {
+			"ratio": {
+				"content": "$1",
+				"example": "4.83"
+			},
+			"level": {
+				"content": "$2",
+				"example": "passes AA"
+			}
+		}
+	},
+
+	"contrastAAA": {
+		"message": "passes AAA"
+	},
+
+	"contrastAA": {
+		"message": "passes AA"
+	},
+
+	"contrastFail": {
+		"message": "fails AA"
+	},
+
+	"contrastApproximate": {
+		"message": "(approximate: background image ignored)"
+	},
+
 	"fieldBackgroundImageLabel": {
 		"message": "Background Image"
+	},
+
+	"fieldIntrinsicSizeLabel": {
+		"message": "Original Size"
+	},
+
+	"altMissing": {
+		"message": "Missing"
+	},
+
+	"altDecorative": {
+		"message": "Empty (decorative)"
+	},
+
+	"fieldDurationLabel": {
+		"message": "Duration"
+	},
+
+	"fieldPosterLabel": {
+		"message": "Poster"
+	},
+
+	"fieldCaptionsLabel": {
+		"message": "Captions"
+	},
+
+	"fieldPlaybackLabel": {
+		"message": "Playback"
+	},
+
+	"playbackAutoplay": {
+		"message": "Plays automatically"
+	},
+
+	"playbackMuted": {
+		"message": "Muted"
+	},
+
+	"playbackLoop": {
+		"message": "Loops"
+	},
+
+	"playbackControls": {
+		"message": "Shows controls"
+	},
+
+	"fieldLinkLabel": {
+		"message": "Link"
+	},
+
+	"fieldNewTabLabel": {
+		"message": "Opens in New Tab"
+	},
+
+	"fieldDownloadLabel": {
+		"message": "Download"
+	},
+
+	"yes": {
+		"message": "Yes"
+	},
+
+	"fieldTypeLabel": {
+		"message": "Type"
+	},
+
+	"controlButton": {
+		"message": "Button"
+	},
+
+	"controlCheckbox": {
+		"message": "Checkbox"
+	},
+
+	"controlColor": {
+		"message": "Color picker"
+	},
+
+	"controlDate": {
+		"message": "Date picker"
+	},
+
+	"controlDateTime": {
+		"message": "Date and time picker"
+	},
+
+	"controlEmail": {
+		"message": "Email field"
+	},
+
+	"controlFile": {
+		"message": "File upload"
+	},
+
+	"controlListBox": {
+		"message": "List"
+	},
+
+	"controlMeter": {
+		"message": "Meter"
+	},
+
+	"controlMonth": {
+		"message": "Month picker"
+	},
+
+	"controlNumber": {
+		"message": "Number field"
+	},
+
+	"controlOutput": {
+		"message": "Result"
+	},
+
+	"controlPassword": {
+		"message": "Password field"
+	},
+
+	"controlProgress": {
+		"message": "Progress bar"
+	},
+
+	"controlRadio": {
+		"message": "Option button"
+	},
+
+	"controlRange": {
+		"message": "Slider"
+	},
+
+	"controlSearch": {
+		"message": "Search field"
+	},
+
+	"controlSelect": {
+		"message": "Dropdown"
+	},
+
+	"controlTel": {
+		"message": "Phone number field"
+	},
+
+	"controlText": {
+		"message": "Text field"
+	},
+
+	"controlTextArea": {
+		"message": "Multi-line text field"
+	},
+
+	"controlTime": {
+		"message": "Time picker"
+	},
+
+	"controlUrl": {
+		"message": "Web address field"
+	},
+
+	"controlWeek": {
+		"message": "Week picker"
+	},
+
+	"fieldControlLabel": {
+		"message": "Label"
+	},
+
+	"fieldPlaceholderLabel": {
+		"message": "Placeholder"
+	},
+
+	"fieldStateLabel": {
+		"message": "State"
+	},
+
+	"stateRequired": {
+		"message": "Required"
+	},
+
+	"stateDisabled": {
+		"message": "Disabled"
+	},
+
+	"stateReadOnly": {
+		"message": "Read-only"
+	},
+
+	"stateMultiple": {
+		"message": "Allows several choices"
+	},
+
+	"stateChecked": {
+		"message": "Checked"
+	},
+
+	"fieldValueLabel": {
+		"message": "Value"
+	},
+
+	"fieldTitleLabel": {
+		"message": "Tooltip"
+	},
+
+	"fieldDateTimeLabel": {
+		"message": "Date"
+	},
+
+	"fieldCiteLabel": {
+		"message": "Cites"
 	}
 }

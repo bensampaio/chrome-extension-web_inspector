@@ -1,5 +1,5 @@
 import { hideBox, showBox } from './box';
-import { ELEMENT_CLASS, INSPECTABLE_LEAF_SELECTOR } from './constants';
+import { ELEMENT_CLASS, FORM_SELECTOR, INSPECTABLE_LEAF_SELECTOR } from './constants';
 import { isElement } from './functions/dom';
 
 const ELEMENT_SELECTOR = `.${ELEMENT_CLASS}`;
@@ -25,6 +25,14 @@ const handleClick = (event: MouseEvent): void => {
 	showBox(element);
 };
 
+// Form controls react before the click: selects open their picker and fields take focus on
+// mousedown, which would cover or scroll the page while inspecting them
+const handleMouseDown = (event: MouseEvent): void => {
+	if (isElement(event.target) && event.target.closest(`${ELEMENT_SELECTOR}:is(${FORM_SELECTOR})`)) {
+		event.preventDefault();
+	}
+};
+
 const markElements = (elements: Iterable<Element>): void => {
 	for (const element of elements) {
 		element.classList.add(ELEMENT_CLASS);
@@ -48,11 +56,12 @@ const observer = new MutationObserver((mutations) => {
 });
 
 // Mark the page's inspectable elements and watch for elements added to the page.
-// The click listener is removed when signal aborts.
+// The click and mousedown listeners are removed when signal aborts.
 export const startTracking = (signal: AbortSignal): void => {
 	markElements(findInspectableElements(document));
 	observer.observe(document.body, { childList: true, subtree: true });
 	document.addEventListener('click', handleClick, { capture: true, signal });
+	document.addEventListener('mousedown', handleMouseDown, { capture: true, signal });
 };
 
 export const stopTracking = (): void => {

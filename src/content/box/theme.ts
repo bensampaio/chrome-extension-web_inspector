@@ -1,13 +1,12 @@
+import { darkModeQuery, getCanvasColor, getEffectiveBackground } from '../functions/background';
 import {
 	BLACK,
 	WHITE,
 	adjustUntil,
-	composite,
 	contrast,
 	gray,
 	mix,
 	toCss,
-	toRgba,
 	type RGBA,
 } from '../functions/contrast';
 
@@ -21,13 +20,8 @@ const DARK_GRAY = 34;
 const LIGHT_LINK: RGBA = { r: 11, g: 100, b: 192, a: 1 };
 const DARK_LINK: RGBA = { r: 108, g: 180, b: 255, a: 1 };
 
-// Chrome paints the canvas this color for pages that opt into a dark color scheme
-const DARK_CANVAS = gray(18);
-
 // How far outside the box the page is sampled
 const SAMPLE_OFFSET = 4;
-
-export const darkModeQuery = matchMedia('(prefers-color-scheme: dark)');
 
 // Grays from min to max, nearest to the given one first
 const graysByDistance = (from: number, min = 0, max = 255): number[] =>
@@ -44,41 +38,6 @@ interface Sample {
 	color: RGBA;
 	weight: number;
 }
-
-// The color the page canvas is painted with, below every background
-const getCanvasColor = (prefersDark: boolean): RGBA => {
-	const declared = [
-		getComputedStyle(document.documentElement).colorScheme,
-		document.querySelector('meta[name="color-scheme"]')?.getAttribute('content') ?? '',
-	].join(' ');
-
-	const supportsDark = declared.includes('dark');
-	const supportsLight = declared.includes('light');
-
-	return supportsDark && (prefersDark || !supportsLight) ? DARK_CANVAS : WHITE;
-};
-
-// What the element's background actually looks like: its background color composited over its
-// ancestors' until one is opaque, then over the canvas. Background images and gradients are
-// ignored, only their background-color counts.
-const getEffectiveBackground = (element: Element, canvas: RGBA): RGBA => {
-	const layers: RGBA[] = [];
-
-	for (let node: Element | null = element; node; node = node.parentElement) {
-		const color = toRgba(getComputedStyle(node).backgroundColor);
-
-		if (color.a > 0) {
-			layers.push(color);
-
-			if (color.a >= 1) {
-				break;
-			}
-		}
-	}
-
-	// Paint from the outermost layer inwards
-	return layers.reduceRight((below, layer) => composite(layer, below), canvas);
-};
 
 // Group colors that are the same, weighting them by how often they show up
 const groupColors = (colors: RGBA[]): Sample[] => {
@@ -127,7 +86,7 @@ const samplePageAround = (host: Element, boxRect: DOMRect, canvas: RGBA): Sample
 				.elementsFromPoint(Math.min(Math.max(x, 0), maxX), Math.min(Math.max(y, 0), maxY))
 				.find((candidate) => candidate !== host);
 
-			colors.push(hit ? getEffectiveBackground(hit, canvas) : canvas);
+			colors.push(hit ? getEffectiveBackground(hit, canvas).color : canvas);
 		}
 	}
 
@@ -197,7 +156,7 @@ export const applyTheme = (contentBox: HTMLElement, element: Element, host: Elem
 	const prefersDark = darkModeQuery.matches;
 	const canvas = getCanvasColor(prefersDark);
 	const around = samplePageAround(host, contentBox.getBoundingClientRect(), canvas);
-	const touching = [{ color: getEffectiveBackground(element, canvas), weight: 1 }, ...around];
+	const touching = [{ color: getEffectiveBackground(element, canvas).color, weight: 1 }, ...around];
 
 	// Background: the gray of the user's color mode nearest to #eee / #222 that already reaches 3:1
 	// against everything it touches, or that preferred gray itself

@@ -6,7 +6,7 @@ import { BOX_CLASS } from './constants';
 
 const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 	// Only link safe schemes: values come from the page (e.g. a javascript: href)
-	if (field.id.includes('src') && isLinkableURL(field.value)) {
+	if (field.kind === 'url' && isLinkableURL(field.value)) {
 		return createElement(
 			'a',
 			{
@@ -31,7 +31,7 @@ const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 	}
 
 	// Colors keep their computed value, which the color select formats
-	if (field.id.includes('color')) {
+	if (field.kind === 'color') {
 		const value = createElement(
 			'span',
 			{ className: BOX_CLASS.FIELD_VALUE },
@@ -60,7 +60,7 @@ export const renderFields = (metadata: MetadataField[]): HTMLDListElement => {
 			renderValue({ ...field, value: field.value }),
 		);
 
-		if (field.id.includes('color')) {
+		if (field.kind === 'color') {
 			value.append(
 				createElement(
 					'select',

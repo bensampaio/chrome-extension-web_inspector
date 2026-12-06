@@ -22,11 +22,19 @@ it in a small card right next to the element.
 
 ## Features
 
-- **Text** — font family, font size, text color and background color
-- **Colors** — switch any color between RGB and HEX
-- **Images, audio and video** — width, height, source URL and alt text
-- **Links and embeds** — target URL and language (`hreflang`)
-- **Background images** — URL of the CSS background image
+- **Text** — font family, size, weight, style, line height and letter spacing
+- **Colors** — text color, the background actually behind the text, and their WCAG contrast
+  ratio (AA/AAA); switch any color between RGB and HEX
+- **Images, icons and drawings** — displayed and original size, the file actually shown, and
+  its description (alt text), telling a missing one from an image marked as decorative
+- **Audio and video** — duration, poster, captions and playback options
+- **Links** — where the link goes, whether it opens in a new tab or downloads a file, also
+  when clicking anything inside a link
+- **Embedded content** — source of embedded pages and plugins
+- **Form fields and buttons** — kind of field, label, placeholder and state such as required or
+  disabled (what's typed in is never shown)
+- **Background images** — URL of the background image
+- Tooltips, dates and quote sources
 - Works on pages that add content while you inspect
 
 ## Screenshots
