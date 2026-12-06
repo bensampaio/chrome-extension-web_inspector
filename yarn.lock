@@ -806,6 +806,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"buffer-crc32@npm:^1.0.0":
+  version: 1.0.0
+  resolution: "buffer-crc32@npm:1.0.0"
+  checksum: 10c0/8b86e161cee4bb48d5fa622cbae4c18f25e4857e5203b89e23de59e627ab26beb82d9d7999f2b8de02580165f61f83f997beaf02980cdf06affd175b651921ab
+  languageName: node
+  linkType: hard
+
 "buffer-image-size@npm:^0.6.4":
   version: 0.6.4
   resolution: "buffer-image-size@npm:0.6.4"
@@ -840,6 +847,7 @@ __metadata:
     "@types/chrome": "npm:^0.3.10"
     "@types/culori": "npm:^4"
     "@vitest/coverage-v8": "npm:^5.1.2"
+    chrome-webstore-upload-cli: "npm:^4.0.2"
     culori: "npm:^4.0.2"
     happy-dom: "npm:^21.0.4"
     husky: "npm:^9.1.7"
@@ -850,6 +858,28 @@ __metadata:
     vitest: "npm:^5.1.2"
   languageName: unknown
   linkType: soft
+
+"chrome-webstore-upload-cli@npm:^4.0.2":
+  version: 4.0.2
+  resolution: "chrome-webstore-upload-cli@npm:4.0.2"
+  dependencies:
+    chrome-webstore-upload: "npm:^6.0.0"
+    meow: "npm:^12.1.1"
+  bin:
+    chrome-webstore-upload: source/cli.js
+  checksum: 10c0/a92b05f7db085e548f3b0b227b2cf2a1cdd25905ee6f955b5e4048e9900bd3125de4bbb40aaebfae11c725f0db84e50a121077c294aa9f0eb5f66b5029c53f3c
+  languageName: node
+  linkType: hard
+
+"chrome-webstore-upload@npm:^6.0.0":
+  version: 6.0.1
+  resolution: "chrome-webstore-upload@npm:6.0.1"
+  dependencies:
+    junk: "npm:^4.0.1"
+    yazl: "npm:^3.3.1"
+  checksum: 10c0/485cd7bd66a1b33a9176f36a501df4dc1b1a318b79379cf4f8ebc1dabde1069ddb9c14d427195d60ddda1b15a267ce1f241fe491dcf649f314456a9a8af9e733
+  languageName: node
+  linkType: hard
 
 "convert-source-map@npm:^2.0.0":
   version: 2.0.0
@@ -1167,6 +1197,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"junk@npm:^4.0.1":
+  version: 4.0.1
+  resolution: "junk@npm:4.0.1"
+  checksum: 10c0/091117a5dcf65b19a3e4b8506d95d6ab152b5b5fe6f10e8998de950b0f9d689f14d9b63bb07863b8c86c18511fd1b9a21e9a16e686246436558338ed2e8a4548
+  languageName: node
+  linkType: hard
+
 "lightningcss-android-arm64@npm:1.33.0":
   version: 1.33.0
   resolution: "lightningcss-android-arm64@npm:1.33.0"
@@ -1339,6 +1376,13 @@ __metadata:
     "@babel/types": "npm:^7.29.7"
     source-map-js: "npm:^1.2.1"
   checksum: 10c0/d27e94cd1e85f1736f97ab0c6e542170a818c7e573261722d056b3ec4a520e16d836ce4c6b0cd3dd215b1171d83592d48a3736f3da5997a55629a0de05f66e7d
+  languageName: node
+  linkType: hard
+
+"meow@npm:^12.1.1":
+  version: 12.1.1
+  resolution: "meow@npm:12.1.1"
+  checksum: 10c0/a125ca99a32e2306e2f4cbe651a0d27f6eb67918d43a075f6e80b35e9bf372ebf0fc3a9fbc201cbbc9516444b6265fb3c9f80c5b7ebd32f548aa93eb7c28e088
   languageName: node
   linkType: hard
 
@@ -2112,5 +2156,14 @@ __metadata:
   bin:
     yaml: bin.mjs
   checksum: 10c0/9d06676ef02b89559a8b10a71882bd2cdae81e8393dc8dbc871615c3259475d9609ad973d19cb3c9e71e72d6206e3d1e7aa241c7e55f3d16fd2e77db305827d6
+  languageName: node
+  linkType: hard
+
+"yazl@npm:^3.3.1":
+  version: 3.3.1
+  resolution: "yazl@npm:3.3.1"
+  dependencies:
+    buffer-crc32: "npm:^1.0.0"
+  checksum: 10c0/8290dffd8afc4ea32459c0ce5d7e22af250515aa0170f289cbc896530d3cd40c5be4788b5e3e7aa5cd21889778071f424e1824faadbd257dbd5ff80fb60d1fa6
   languageName: node
   linkType: hard

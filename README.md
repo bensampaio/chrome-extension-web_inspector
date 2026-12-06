@@ -74,6 +74,12 @@ yarn build
 - `yarn build` type-checks the code, then writes a production build of the extension to `dist/`.
 - `yarn typecheck` only type-checks the code (Vite strips types without checking them).
 - `yarn dev` writes a development build to `dist/` and reloads the extension when you change a file.
+- `yarn package` builds the extension and zips `dist/` into `web-inspector.zip`, ready for the
+  Chrome Web Store.
+
+To release, bump `version` in `package.json`, commit, then push a matching tag
+(`git tag v1.0.0 && git push origin v1.0.0`). The release workflow uploads and publishes the
+extension to the Chrome Web Store and creates a GitHub release with the zip attached.
 
 To load your local build:
 

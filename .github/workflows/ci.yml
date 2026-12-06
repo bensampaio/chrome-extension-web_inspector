@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   pull_request:
+  # Lets the release workflow run these checks before publishing
+  workflow_call:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,4 +26,14 @@ jobs:
       - run: yarn format:check
       - run: yarn typecheck
       - run: yarn test --run
-      - run: yarn build
+      - if: github.ref_type != 'tag'
+        run: yarn build
+      # On release (tag) runs, also zips the build into web-inspector.zip for the release job
+      - if: github.ref_type == 'tag'
+        run: yarn package
+      - if: github.ref_type == 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-inspector
+          path: web-inspector.zip
+          if-no-files-found: error

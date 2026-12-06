@@ -1,0 +1,60 @@
+name: Release
+
+# Push a tag matching the package.json version (e.g. `git tag v1.0.0 && git push origin v1.0.0`)
+# to run CI, then upload and publish the zip it built to the Chrome Web Store and create a GitHub
+# release.
+on:
+  push:
+    tags: ['v*.*.*']
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: ci
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    steps:
+      - uses: actions/checkout@v5
+      # Makes the pinned yarn@4 from package.json available (needed before setup-node's yarn cache)
+      - run: corepack enable
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      # Only for the chrome-webstore-upload CLI; the extension itself comes from the CI job
+      - run: yarn install --immutable
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-inspector
+
+      - name: Check tag matches the packaged version
+        run: |
+          version="v$(unzip -p web-inspector.zip manifest.json | jq -r .version)"
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match the extension version $version"
+            exit 1
+          fi
+
+      - name: Upload and publish to the Chrome Web Store
+        run: yarn chrome-webstore-upload --source web-inspector.zip
+        env:
+          EXTENSION_ID: enibedkmbpadhfofcgjcphipflcbpelf
+          PUBLISHER_ID: ${{ secrets.PUBLISHER_ID }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          REFRESH_TOKEN: ${{ secrets.REFRESH_TOKEN }}
+
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" web-inspector.zip --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

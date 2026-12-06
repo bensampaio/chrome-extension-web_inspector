@@ -10,3 +10,4 @@ node_modules
 .pnp.*
 dist
 coverage
+*.zip
