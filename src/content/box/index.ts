@@ -5,6 +5,7 @@ import boxStyles from './box.css?inline';
 import { BOX_CLASS } from './constants';
 import { computeBoxLayout, getBoxWidth } from './layout';
 import { renderFields } from './template';
+import { applyTheme, darkModeQuery } from './theme';
 
 // Unstyled custom element hosting the Data Box in a closed shadow root, which keeps page styles out.
 // A custom tag never matches INSPECTABLE_LEAF_SELECTOR, so elements.ts ignores it.
@@ -19,6 +20,8 @@ interface OpenBox {
 	fillerBox: HTMLDivElement;
 	closeButton: HTMLButtonElement;
 	resizeObserver: ResizeObserver;
+	// Removes the listeners added for the box's lifetime
+	controller: AbortController;
 	// Where focus was before the box opened, restored when it closes
 	previousFocus: Element | null;
 }
@@ -54,6 +57,7 @@ const handleColorChange = (event: Event): void => {
 
 const positionBox = ({
 	element: elementToInspect,
+	host,
 	contentBox,
 	dataBox,
 	fillerBox,
@@ -93,6 +97,9 @@ const positionBox = ({
 	setStyles(fillerBox, layout.fillerBox);
 	setStyles(dataBox, layout.dataBox);
 	setStyles(contentBox, layout.contentBox);
+
+	// Color the box after the page around its new position
+	applyTheme(contentBox, elementToInspect, host);
 };
 
 export const isBoxOpen = (): boolean => openBox !== null;
@@ -104,12 +111,13 @@ export const hideBox = (): void => {
 		return;
 	}
 
-	const { host, resizeObserver, previousFocus } = openBox;
+	const { host, resizeObserver, controller, previousFocus } = openBox;
 	// From the page the closed shadow root is seen as its host. Only restore focus when it was in the
 	// box: after a click elsewhere on the page, focus belongs where the user clicked.
 	const hadFocus = document.activeElement === host;
 
 	resizeObserver.disconnect();
+	controller.abort();
 	host.remove();
 	openBox = null;
 
@@ -187,6 +195,7 @@ export const showBox = (elementToInspect: Element): void => {
 		fillerBox,
 		closeButton,
 		resizeObserver: new ResizeObserver(repositionBox),
+		controller: new AbortController(),
 	};
 
 	// Set Content Box Styles
@@ -194,6 +203,9 @@ export const showBox = (elementToInspect: Element): void => {
 
 	openBox = box;
 	box.resizeObserver.observe(elementToInspect);
+
+	// Recolor when the user switches between light and dark mode
+	darkModeQuery.addEventListener('change', repositionBox, { signal: box.controller.signal });
 
 	// Move focus into the box so keyboard and screen reader users land on it (it sits at the end of
 	// the page, after everything else in the tab order)

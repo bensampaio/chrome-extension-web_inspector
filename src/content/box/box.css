@@ -6,7 +6,20 @@
 	all: initial;
 
 	--border: 10px;
-	--background: #eee;
+
+	/* Fallback colors (all AA). theme.ts overrides them at runtime: a gray of the user's color mode
+	   for the background, an edge ring that reaches 3:1 against the page around the box, and text
+	   colors that reach 4.5:1 against the background. */
+	color-scheme: light dark;
+	--background: light-dark(#eee, #222);
+	--edge: light-dark(#767676, #8f8f8f);
+	--text: light-dark(#000, #fff);
+	--link: light-dark(#0b64c0, #6cb4ff);
+	--focus: var(--link);
+	--close-background: var(--text);
+	--close-text: var(--background);
+	--close-border: var(--background);
+	--close-hover: light-dark(#444, #bbb);
 
 	font-family:
 		'HelveticaNeue-Light', 'Helvetica Neue Light', 'Helvetica Neue', Helvetica, Arial,
@@ -23,17 +36,23 @@
 	box-sizing: content-box;
 	box-shadow: 0 0 30px rgb(50 50 50);
 
-	/* Focused programmatically when shown, to bring keyboard users into the box. Its content keeps
-	   visible focus styles. */
-	&:focus {
-		outline: none;
-	}
+	/* Edge ring with 3:1 against the page around the box (the background keeps the color mode's
+	   gray). Also replaces the focus outline: the box is focused programmatically when shown, and
+	   its content keeps visible focus styles. */
+	outline: 2px solid var(--edge);
 }
 
 /* Shared keyboard focus ring for everything that can be tabbed to in the box */
-:is(.close-button, .field-link, .color-select):focus-visible {
-	outline: 2px solid #0b64c0;
+:is(.field-link, .color-select):focus-visible {
+	outline: 2px solid var(--focus);
 	outline-offset: 2px;
+}
+
+/* The close button sits on the page, whatever its colors: a two-tone ring keeps one tone visible */
+.close-button:focus-visible {
+	outline: 2px solid var(--close-background);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 4px var(--close-border);
 }
 
 .close-button {
@@ -48,10 +67,10 @@
 	height: 2em;
 	text-align: center;
 	box-sizing: content-box;
-	border: 2px solid #fff;
+	border: 2px solid var(--close-border);
 	border-radius: 2em;
-	background-color: #000;
-	color: #fff;
+	background-color: var(--close-background);
+	color: var(--close-text);
 	position: absolute;
 	top: -2em;
 	cursor: pointer;
@@ -65,14 +84,14 @@
 	}
 
 	&:hover {
-		background-color: #444;
+		background-color: var(--close-hover);
 	}
 }
 
 .data-box,
 .filler-box {
 	background: var(--background);
-	color: #000;
+	color: var(--text);
 }
 
 .filler-box {
@@ -101,16 +120,24 @@
 
 .field-link {
 	overflow-wrap: anywhere;
-	color: #0b64c0;
-	text-decoration: none;
+	color: var(--link);
+
+	/* Always underlined, so links aren't told apart from the text by color alone */
+	text-decoration: underline;
+	text-underline-offset: 2px;
 
 	&:hover {
-		text-decoration: underline;
+		text-decoration-thickness: 2px;
 	}
 }
 
 .color-select {
 	margin-left: 10px;
+	font: inherit;
+	color: var(--text);
+	background-color: var(--background);
+	border: 1px solid var(--text);
+	border-radius: 3px;
 }
 
 /* Marks links that open in a new tab. Inline-block keeps it out of the link's hover underline. */

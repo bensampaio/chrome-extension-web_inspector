@@ -3,7 +3,10 @@
 .chrome-extension-wi-element {
 	cursor: zoom-in !important;
 
+	/* An outline in the element's own text color contrasts with its background on any readable
+	   page; inset, it stays on that background. The background itself is left untouched. */
 	&:hover {
-		background-color: #f8f8f8;
+		outline: 2px dashed currentColor !important;
+		outline-offset: -2px !important;
 	}
 }
