@@ -11,6 +11,14 @@ const setIcon = (tabId: number, active: boolean): void => {
 	chrome.action
 		.setIcon({ path, tabId })
 		.catch((error: unknown) => console.error('Web Inspector: setIcon failed', error));
+
+	// The icon shows the status only by color, so the tooltip (also the button's accessible name) says it
+	chrome.action
+		.setTitle({
+			tabId,
+			title: chrome.i18n.getMessage(active ? 'actionTitleActive' : 'actionTitleInactive'),
+		})
+		.catch((error: unknown) => console.error('Web Inspector: setTitle failed', error));
 };
 
 // Chrome's error when the tab has no content script (chrome://, Web Store, tabs opened before install)

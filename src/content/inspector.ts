@@ -1,5 +1,5 @@
 import type { StatusChangedMessage } from '../shared/messages';
-import { hideBox, repositionBox } from './box';
+import { hideBox, isBoxOpen, repositionBox } from './box';
 import { startTracking, stopTracking } from './elements';
 
 // Aborting it removes every listener added while active; it only exists while active
@@ -14,8 +14,15 @@ const notifyStatusChanged = (active: boolean): void => {
 };
 
 const handleKeyDown = (event: KeyboardEvent): void => {
-	// If 'ESC' is pressed deactivate and tell the background page to update the icon
-	if (event.key === 'Escape') {
+	if (event.key !== 'Escape') {
+		return;
+	}
+
+	// ESC first closes an open Data Box (returning focus to where it was), then deactivates and
+	// tells the background page to update the icon
+	if (isBoxOpen()) {
+		hideBox();
+	} else {
 		notifyStatusChanged(toggleInspector());
 	}
 };

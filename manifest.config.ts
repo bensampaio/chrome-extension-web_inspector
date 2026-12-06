@@ -22,7 +22,7 @@ export default defineManifest({
 
 	action: {
 		default_icon: 'img/icon_inactive.png',
-		default_title: 'Click to activate or deactivate on current page.',
+		default_title: '__MSG_actionTitleInactive__',
 	},
 
 	content_scripts: [

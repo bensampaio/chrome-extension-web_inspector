@@ -6,7 +6,9 @@ export const CSS_CLASS = {
 	CONTENT_BOX: 'chrome-extension-wi-content_box',
 	DATA_BOX: 'chrome-extension-wi-data_box',
 	DATA_FIELD: 'chrome-extension-wi-data_field',
+	FIELD_VALUE: 'chrome-extension-wi-field_value',
 	FILLER_BOX: 'chrome-extension-wi-filler_box',
+	NEW_TAB_ICON: 'chrome-extension-wi-new_tab_icon',
 } as const;
 
 const CONTAINER_TAGS = new Set([

@@ -17,8 +17,10 @@ interface OpenBox {
 	contentBox: HTMLDivElement;
 	dataBox: HTMLDivElement;
 	fillerBox: HTMLDivElement;
-	closeButton: HTMLDivElement;
+	closeButton: HTMLButtonElement;
 	resizeObserver: ResizeObserver;
+	// Where focus was before the box opened, restored when it closes
+	previousFocus: Element | null;
 }
 
 let openBox: OpenBox | null = null;
@@ -35,7 +37,7 @@ const handleColorChange = (event: Event): void => {
 		return;
 	}
 
-	const field = select.previousElementSibling;
+	const field = select.closest('dd')?.querySelector(`.${CSS_CLASS.FIELD_VALUE}`);
 
 	if (!(field instanceof HTMLElement)) {
 		return;
@@ -91,11 +93,27 @@ const positionBox = ({
 	setStyles(contentBox, layout.contentBox);
 };
 
+export const isBoxOpen = (): boolean => openBox !== null;
+
 export const hideBox = (): void => {
 	cancelAnimationFrame(repositionFrame);
-	openBox?.resizeObserver.disconnect();
-	openBox?.host.remove();
+
+	if (!openBox) {
+		return;
+	}
+
+	const { host, resizeObserver, previousFocus } = openBox;
+	// From the page the closed shadow root is seen as its host. Only restore focus when it was in the
+	// box: after a click elsewhere on the page, focus belongs where the user clicked.
+	const hadFocus = document.activeElement === host;
+
+	resizeObserver.disconnect();
+	host.remove();
 	openBox = null;
+
+	if (hadFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+		previousFocus.focus({ preventScroll: true });
+	}
 };
 
 // Keep the open Data Box attached to its element, at most once per frame (on resize, scroll or
@@ -115,11 +133,29 @@ export const showBox = (elementToInspect: Element): void => {
 	// As a popover the Content Box is drawn in the top layer, above everything on the page whatever
 	// its z-index, and positioned from the document origin. Being inside the shadow root, only
 	// box.css can style it.
-	const contentBox = createDiv(CSS_CLASS.CONTENT_BOX);
-	contentBox.popover = 'manual';
+	// It's a non-modal dialog, named after the inspected element, in the extension's UI language
+	// (the shadow root doesn't inherit the page's lang). tabIndex -1 lets it take focus when shown.
+	const contentBox = createElement('div', {
+		className: CSS_CLASS.CONTENT_BOX,
+		popover: 'manual',
+		role: 'dialog',
+		ariaLabel: chrome.i18n.getMessage('dialogLabel', elementToInspect.localName),
+		lang: chrome.i18n.getUILanguage(),
+		tabIndex: -1,
+	});
 	const dataBox = createDiv(CSS_CLASS.DATA_BOX);
 	const fillerBox = createDiv(CSS_CLASS.FILLER_BOX);
-	const closeButton = createDiv(CSS_CLASS.CLOSE_BUTTON, 'X');
+
+	// The glyph is decorative; the title names the button and shows as a tooltip
+	const closeButton = createElement(
+		'button',
+		{
+			type: 'button',
+			className: CSS_CLASS.CLOSE_BUTTON,
+			title: chrome.i18n.getMessage('closeButtonLabel'),
+		},
+		createElement('span', { ariaHidden: 'true' }, 'X'),
+	);
 
 	// Set Content Box Events (clicks inside the box must not reach the page or close the box)
 	contentBox.addEventListener('click', (event) => {
@@ -142,6 +178,7 @@ export const showBox = (elementToInspect: Element): void => {
 
 	const box: OpenBox = {
 		element: elementToInspect,
+		previousFocus: document.activeElement,
 		host,
 		contentBox,
 		dataBox,
@@ -155,4 +192,8 @@ export const showBox = (elementToInspect: Element): void => {
 
 	openBox = box;
 	box.resizeObserver.observe(elementToInspect);
+
+	// Move focus into the box so keyboard and screen reader users land on it (it sits at the end of
+	// the page, after everything else in the tab order)
+	contentBox.focus({ preventScroll: true });
 };

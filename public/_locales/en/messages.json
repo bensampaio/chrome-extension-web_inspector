@@ -3,6 +3,42 @@
 		"message": "Click any element on a web page to see its font, colors, size and source — no DevTools needed."
 	},
 
+	"actionTitleActive": {
+		"message": "Web Inspector is on. Click to turn it off on this page."
+	},
+
+	"actionTitleInactive": {
+		"message": "Web Inspector is off. Click to turn it on on this page."
+	},
+
+	"dialogLabel": {
+		"message": "Web Inspector: $TAG$ element",
+		"placeholders": {
+			"tag": {
+				"content": "$1",
+				"example": "img"
+			}
+		}
+	},
+
+	"closeButtonLabel": {
+		"message": "Close"
+	},
+
+	"colorFormatLabel": {
+		"message": "$FIELD$ format",
+		"placeholders": {
+			"field": {
+				"content": "$1",
+				"example": "Text Color"
+			}
+		}
+	},
+
+	"opensInNewTab": {
+		"message": "opens in new tab"
+	},
+
 	"fieldWidthLabel": {
 		"message": "Width"
 	},

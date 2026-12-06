@@ -22,14 +22,32 @@
 	border-radius: var(--wi-border);
 	box-sizing: content-box;
 	box-shadow: 0 0 30px rgb(50 50 50);
+
+	/* Focused programmatically when shown, to bring keyboard users into the box. Its content keeps
+	   visible focus styles. */
+	&:focus {
+		outline: none;
+	}
+}
+
+/* Shared keyboard focus ring for everything that can be tabbed to in the box */
+:is(a, button, select):focus-visible {
+	outline: 2px solid #0b64c0;
+	outline-offset: 2px;
 }
 
 .chrome-extension-wi-close_button {
+	/* Reset the UA button styles. With the border it's 24px, the minimum target size (WCAG 2.5.8). */
+	appearance: none;
+	margin: 0;
+	padding: 0;
+	font: inherit;
 	font-size: 10px;
 	line-height: 2em;
 	width: 2em;
 	height: 2em;
 	text-align: center;
+	box-sizing: content-box;
 	border: 2px solid #fff;
 	border-radius: 2em;
 	background-color: #000;
@@ -61,19 +79,29 @@
 	position: absolute;
 }
 
-.chrome-extension-wi-data_box > form {
+.chrome-extension-wi-data_box > dl {
 	margin: 0;
 }
 
 .chrome-extension-wi-data_field {
-	& > label {
-		font-weight: bold;
-		margin-right: 5px;
+	& > dt,
+	& > dd {
+		display: inline;
+		margin: 0;
 	}
 
-	& > a {
+	& > dt {
+		font-weight: bold;
+		margin-right: 5px;
+
+		/* The colon is visual punctuation, kept out of the accessible name */
+		&::after {
+			content: ':' / '';
+		}
+	}
+
+	& a {
 		overflow-wrap: anywhere;
-		outline: none;
 		color: #0b64c0;
 		text-decoration: none;
 
@@ -85,4 +113,21 @@
 
 .chrome-extension-wi-color_select {
 	margin-left: 10px;
+}
+
+/* Marks links that open in a new tab. Inline-block keeps it out of the link's hover underline. */
+.chrome-extension-wi-new_tab_icon {
+	display: inline-block;
+	margin-left: 3px;
+}
+
+/* High contrast modes drop the shadow and recolor everything: keep the frame and button visible */
+@media (forced-colors: active) {
+	.chrome-extension-wi-content_box {
+		border-color: CanvasText;
+	}
+
+	.chrome-extension-wi-close_button {
+		border-color: ButtonText;
+	}
 }
