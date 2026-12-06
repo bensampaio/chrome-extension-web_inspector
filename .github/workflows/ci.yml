@@ -23,4 +23,5 @@ jobs:
       - run: yarn install --immutable
       - run: yarn format:check
       - run: yarn typecheck
+      - run: yarn test --run
       - run: yarn build

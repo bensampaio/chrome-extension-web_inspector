@@ -59,7 +59,7 @@ Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/web
 
 ## Development
 
-Requires Node 22.12+ (see `.nvmrc`) and Yarn 4 (via Corepack). Written in
+Requires Node 24+ (see `.nvmrc`) and Yarn 4 (via Corepack). Written in
 [TypeScript](https://www.typescriptlang.org) and built on Manifest V3 with
 [Vite](https://vite.dev) and [CRXJS](https://crxjs.dev).
 

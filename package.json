@@ -10,6 +10,8 @@
 		"format": "oxfmt",
 		"format:check": "oxfmt --check",
 		"prepare": "husky",
+		"test": "vitest",
+		"test:coverage": "vitest run --coverage",
 		"typecheck": "tsc"
 	},
 	"dependencies": {
@@ -17,19 +19,26 @@
 	},
 	"devDependencies": {
 		"@crxjs/vite-plugin": "^3.0.0",
+		"@testing-library/dom": "^10.4.2",
+		"@testing-library/jest-dom": "^8.0.0",
+		"@testing-library/user-event": "^14.6.14",
 		"@types/chrome": "^0.3.10",
 		"@types/culori": "^4",
+		"@vitest/coverage-v8": "^5.1.2",
+		"happy-dom": "^21.0.4",
 		"husky": "^9.1.7",
 		"lint-staged": "^17.6.3",
 		"oxfmt": "^0.81.0",
 		"typescript": "^7.0.2",
-		"vite": "^8.4.1"
+		"vite": "^8.4.1",
+		"vitest": "^5.1.2"
 	},
 	"lint-staged": {
-		"*": "oxfmt --no-error-on-unmatched-pattern"
+		"*": "oxfmt --no-error-on-unmatched-pattern",
+		"*.ts": "vitest related --run --passWithNoTests"
 	},
 	"engines": {
-		"node": "^22.12.0 || >=24"
+		"node": ">=24"
 	},
 	"packageManager": "yarn@4.19.0+sha512.2cb9e5a36f7f11f2bc6ff444830d87368d419e0d83b6a0fb6077d3e6fed0f476c9514dff4ba4d84b049bd34ef32954e550f264ad2fbbfebcba6c89e869530bba"
 }

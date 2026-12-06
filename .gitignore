@@ -9,3 +9,4 @@ node_modules
 !.yarn/versions
 .pnp.*
 dist
+coverage
