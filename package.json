@@ -37,7 +37,7 @@
 	},
 	"lint-staged": {
 		"*": "oxfmt --no-error-on-unmatched-pattern",
-		"*.ts": "vitest related --run --passWithNoTests"
+		"*.ts": "vitest related --run"
 	},
 	"engines": {
 		"node": ">=24"

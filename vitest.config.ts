@@ -6,6 +6,7 @@ export default defineConfig({
 		environment: 'happy-dom',
 		include: ['src/**/*.test.ts'],
 		setupFiles: ['src/test/setup.ts'],
+		passWithNoTests: true,
 		mockReset: true,
 		coverage: {
 			provider: 'v8',
