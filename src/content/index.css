@@ -4,8 +4,10 @@
 	cursor: zoom-in !important;
 
 	/* An outline in the element's own text color contrasts with its background on any readable
-	   page; inset, it stays on that background. The background itself is left untouched. */
-	&:hover {
+	   page; inset, it stays on that background. The background itself is left untouched.
+	   Only the innermost hovered element gets it, the one a click inspects (closest() in
+	   elements.ts), not its inspectable ancestors, which are also :hover. */
+	&:hover:not(:has(.chrome-extension-wi-element:hover)) {
 		outline: 2px dashed currentColor !important;
 		outline-offset: -2px !important;
 	}
