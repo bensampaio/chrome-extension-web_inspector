@@ -16,4 +16,17 @@ Use it to inspect the Web. Hope you like it!
 It can be installed as any other Chrome extension, you just need to go to the extension page here: https://chrome.google.com/webstore/detail/web-inspector/enibedkmbpadhfofcgjcphipflcbpelf?utm_source=chrome-ntp-icon.
 
 
+## BUILD
+
+Requires Node 22 (see `.nvmrc`) and Yarn 1.
+
+```
+nvm use
+yarn
+yarn build
+```
+
+`yarn build` writes the minified files to `dist/` and keeps watching for changes.
+
+
 In case you would like to contribute you can find our GitHub page here: https://github.com/Anakin88/chrome-extension-web_inspector.
