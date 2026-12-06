@@ -26,9 +26,6 @@ export const createElement = <K extends keyof HTMLElementTagNameMap>(
 	return element;
 };
 
-export const createDiv = (className: string, text?: string): HTMLDivElement =>
-	createElement('div', { className }, ...(text ? [text] : []));
-
 // Apply a map of styles, adding 'px' to numeric values like jQuery's .css() did
 export const setStyles = (element: HTMLElement, styles: StyleMap): void => {
 	for (const [property, value] of Object.entries(styles)) {

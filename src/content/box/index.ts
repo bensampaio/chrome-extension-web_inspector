@@ -1,8 +1,8 @@
-import { CSS_CLASS } from '../constants';
 import { rgbToHex } from '../functions/color';
-import { createDiv, createElement, isElement, setStyles } from '../functions/dom';
+import { createElement, isElement, setStyles } from '../functions/dom';
 import { getMetadata } from '../metadata';
 import boxStyles from './box.css?inline';
+import { BOX_CLASS } from './constants';
 import { computeBoxLayout, getBoxWidth } from './layout';
 import { renderFields } from './template';
 
@@ -29,7 +29,7 @@ let repositionFrame = 0;
 // Switch a color field between its RGB and HEX values
 const handleColorChange = (event: Event): void => {
 	const select = isElement(event.target)
-		? event.target.closest(`select.${CSS_CLASS.COLOR_SELECT}`)
+		? event.target.closest(`.${BOX_CLASS.COLOR_SELECT}`)
 		: null;
 
 	// The select and its field are created by this script, so instanceof is reliable here
@@ -37,7 +37,9 @@ const handleColorChange = (event: Event): void => {
 		return;
 	}
 
-	const field = select.closest('dd')?.querySelector(`.${CSS_CLASS.FIELD_VALUE}`);
+	const field = select
+		.closest(`.${BOX_CLASS.FIELD_CONTENT}`)
+		?.querySelector(`.${BOX_CLASS.FIELD_VALUE}`);
 
 	if (!(field instanceof HTMLElement)) {
 		return;
@@ -136,25 +138,25 @@ export const showBox = (elementToInspect: Element): void => {
 	// It's a non-modal dialog, named after the inspected element, in the extension's UI language
 	// (the shadow root doesn't inherit the page's lang). tabIndex -1 lets it take focus when shown.
 	const contentBox = createElement('div', {
-		className: CSS_CLASS.CONTENT_BOX,
+		className: BOX_CLASS.CONTENT_BOX,
 		popover: 'manual',
 		role: 'dialog',
 		ariaLabel: chrome.i18n.getMessage('dialogLabel', elementToInspect.localName),
 		lang: chrome.i18n.getUILanguage(),
 		tabIndex: -1,
 	});
-	const dataBox = createDiv(CSS_CLASS.DATA_BOX);
-	const fillerBox = createDiv(CSS_CLASS.FILLER_BOX);
+	const dataBox = createElement('div', { className: BOX_CLASS.DATA_BOX });
+	const fillerBox = createElement('div', { className: BOX_CLASS.FILLER_BOX });
 
 	// The glyph is decorative; the title names the button and shows as a tooltip
 	const closeButton = createElement(
 		'button',
 		{
 			type: 'button',
-			className: CSS_CLASS.CLOSE_BUTTON,
+			className: BOX_CLASS.CLOSE_BUTTON,
 			title: chrome.i18n.getMessage('closeButtonLabel'),
 		},
-		createElement('span', { ariaHidden: 'true' }, 'X'),
+		createElement('span', { className: BOX_CLASS.CLOSE_ICON, ariaHidden: 'true' }, 'X'),
 	);
 
 	// Set Content Box Events (clicks inside the box must not reach the page or close the box)

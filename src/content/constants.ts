@@ -1,15 +1,6 @@
-// Class names added to the page (styled in index.css) and to the Data Box (styled in box/box.css)
-export const CSS_CLASS = {
-	ELEMENT: 'chrome-extension-wi-element',
-	COLOR_SELECT: 'chrome-extension-wi-color_select',
-	CLOSE_BUTTON: 'chrome-extension-wi-close_button',
-	CONTENT_BOX: 'chrome-extension-wi-content_box',
-	DATA_BOX: 'chrome-extension-wi-data_box',
-	DATA_FIELD: 'chrome-extension-wi-data_field',
-	FIELD_VALUE: 'chrome-extension-wi-field_value',
-	FILLER_BOX: 'chrome-extension-wi-filler_box',
-	NEW_TAB_ICON: 'chrome-extension-wi-new_tab_icon',
-} as const;
+// Class name added to the page's inspectable elements (styled in index.css). It lives in the page's
+// own DOM, so it's prefixed to stay unique.
+export const ELEMENT_CLASS = 'chrome-extension-wi-element';
 
 const CONTAINER_TAGS = new Set([
 	'ARTICLE',

@@ -1,8 +1,8 @@
 import { hideBox, showBox } from './box';
-import { CSS_CLASS, INSPECTABLE_LEAF_SELECTOR } from './constants';
+import { ELEMENT_CLASS, INSPECTABLE_LEAF_SELECTOR } from './constants';
 import { isElement } from './functions/dom';
 
-const ELEMENT_SELECTOR = `.${CSS_CLASS.ELEMENT}`;
+const ELEMENT_SELECTOR = `.${ELEMENT_CLASS}`;
 
 // Inspectable descendants of root that don't contain any containers
 export const findInspectableElements = (root: ParentNode): Element[] => [
@@ -27,7 +27,7 @@ const handleClick = (event: MouseEvent): void => {
 
 const markElements = (elements: Iterable<Element>): void => {
 	for (const element of elements) {
-		element.classList.add(CSS_CLASS.ELEMENT);
+		element.classList.add(ELEMENT_CLASS);
 	}
 };
 
@@ -35,7 +35,7 @@ const handleElementCreated = (node: Element): void => {
 	markElements(findInspectableElements(node));
 
 	if (node.matches(INSPECTABLE_LEAF_SELECTOR)) {
-		node.classList.add(CSS_CLASS.ELEMENT);
+		node.classList.add(ELEMENT_CLASS);
 	}
 };
 
@@ -59,6 +59,6 @@ export const stopTracking = (): void => {
 	observer.disconnect();
 
 	for (const element of document.querySelectorAll(ELEMENT_SELECTOR)) {
-		element.classList.remove(CSS_CLASS.ELEMENT);
+		element.classList.remove(ELEMENT_CLASS);
 	}
 };

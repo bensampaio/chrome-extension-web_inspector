@@ -1,7 +1,7 @@
-import { CSS_CLASS } from '../constants';
 import { createElement } from '../functions/dom';
 import { isLinkableURL } from '../functions/url';
 import type { MetadataField } from '../types';
+import { BOX_CLASS } from './constants';
 
 const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 	// Only link safe schemes: values come from the page (e.g. a javascript: href)
@@ -9,7 +9,7 @@ const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 		return createElement(
 			'a',
 			{
-				className: CSS_CLASS.FIELD_VALUE,
+				className: BOX_CLASS.FIELD_LINK,
 				href: field.value,
 				target: '_blank',
 				rel: 'noopener noreferrer',
@@ -20,7 +20,7 @@ const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 			createElement(
 				'span',
 				{
-					className: CSS_CLASS.NEW_TAB_ICON,
+					className: BOX_CLASS.NEW_TAB_ICON,
 					role: 'img',
 					ariaLabel: chrome.i18n.getMessage('opensInNewTab'),
 				},
@@ -29,27 +29,31 @@ const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 		);
 	}
 
-	return createElement('span', { className: CSS_CLASS.FIELD_VALUE }, field.value);
+	return createElement('span', { className: BOX_CLASS.FIELD_VALUE }, field.value);
 };
 
 // Data Box content: a description list with one term/value pair per field with a value,
 // links for sources and a format select for colors
 export const renderFields = (metadata: MetadataField[]): HTMLDListElement => {
-	const list = createElement('dl');
+	const list = createElement('dl', { className: BOX_CLASS.FIELD_LIST });
 
 	for (const field of metadata) {
 		if (!field.value) {
 			continue;
 		}
 
-		const value = createElement('dd', {}, renderValue({ ...field, value: field.value }));
+		const value = createElement(
+			'dd',
+			{ className: BOX_CLASS.FIELD_CONTENT },
+			renderValue({ ...field, value: field.value }),
+		);
 
 		if (field.id.includes('color')) {
 			value.append(
 				createElement(
 					'select',
 					{
-						className: CSS_CLASS.COLOR_SELECT,
+						className: BOX_CLASS.COLOR_SELECT,
 						ariaLabel: chrome.i18n.getMessage('colorFormatLabel', field.label),
 					},
 					createElement('option', { value: 'hex' }, 'HEX'),
@@ -62,8 +66,8 @@ export const renderFields = (metadata: MetadataField[]): HTMLDListElement => {
 		list.append(
 			createElement(
 				'div',
-				{ className: CSS_CLASS.DATA_FIELD },
-				createElement('dt', {}, field.label),
+				{ className: BOX_CLASS.FIELD },
+				createElement('dt', { className: BOX_CLASS.FIELD_LABEL }, field.label),
 				value,
 			),
 		);

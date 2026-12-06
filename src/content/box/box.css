@@ -1,12 +1,12 @@
 /* Data Box styles, loaded into the host's shadow root, so page styles can't reach them */
 
-.chrome-extension-wi-content_box {
+.content-box {
 	/* Reset first: drops the popover UA styles (fixed, centered, padded, bordered, overflow: auto)
 	   and blocks inherited page styles (font, color, cursor, ...) coming through the host */
 	all: initial;
 
-	--wi-border: 10px;
-	--wi-background: #eee;
+	--border: 10px;
+	--background: #eee;
 
 	font-family:
 		'HelveticaNeue-Light', 'Helvetica Neue Light', 'Helvetica Neue', Helvetica, Arial,
@@ -18,8 +18,8 @@
 	position: absolute;
 	top: -100px;
 	left: -100px;
-	border: var(--wi-border) solid var(--wi-background);
-	border-radius: var(--wi-border);
+	border: var(--border) solid var(--background);
+	border-radius: var(--border);
 	box-sizing: content-box;
 	box-shadow: 0 0 30px rgb(50 50 50);
 
@@ -31,12 +31,12 @@
 }
 
 /* Shared keyboard focus ring for everything that can be tabbed to in the box */
-:is(a, button, select):focus-visible {
+:is(.close-button, .field-link, .color-select):focus-visible {
 	outline: 2px solid #0b64c0;
 	outline-offset: 2px;
 }
 
-.chrome-extension-wi-close_button {
+.close-button {
 	/* Reset the UA button styles. With the border it's 24px, the minimum target size (WCAG 2.5.8). */
 	appearance: none;
 	margin: 0;
@@ -69,65 +69,63 @@
 	}
 }
 
-.chrome-extension-wi-data_box,
-.chrome-extension-wi-filler_box {
-	background: var(--wi-background);
+.data-box,
+.filler-box {
+	background: var(--background);
 	color: #000;
 }
 
-.chrome-extension-wi-filler_box {
+.filler-box {
 	position: absolute;
 }
 
-.chrome-extension-wi-data_box > dl {
+.field-list {
 	margin: 0;
 }
 
-.chrome-extension-wi-data_field {
-	& > dt,
-	& > dd {
-		display: inline;
-		margin: 0;
-	}
+.field-label,
+.field-content {
+	display: inline;
+	margin: 0;
+}
 
-	& > dt {
-		font-weight: bold;
-		margin-right: 5px;
+.field-label {
+	font-weight: bold;
+	margin-right: 5px;
 
-		/* The colon is visual punctuation, kept out of the accessible name */
-		&::after {
-			content: ':' / '';
-		}
-	}
-
-	& a {
-		overflow-wrap: anywhere;
-		color: #0b64c0;
-		text-decoration: none;
-
-		&:hover {
-			text-decoration: underline;
-		}
+	/* The colon is visual punctuation, kept out of the accessible name */
+	&::after {
+		content: ':' / '';
 	}
 }
 
-.chrome-extension-wi-color_select {
+.field-link {
+	overflow-wrap: anywhere;
+	color: #0b64c0;
+	text-decoration: none;
+
+	&:hover {
+		text-decoration: underline;
+	}
+}
+
+.color-select {
 	margin-left: 10px;
 }
 
 /* Marks links that open in a new tab. Inline-block keeps it out of the link's hover underline. */
-.chrome-extension-wi-new_tab_icon {
+.new-tab-icon {
 	display: inline-block;
 	margin-left: 3px;
 }
 
 /* High contrast modes drop the shadow and recolor everything: keep the frame and button visible */
 @media (forced-colors: active) {
-	.chrome-extension-wi-content_box {
+	.content-box {
 		border-color: CanvasText;
 	}
 
-	.chrome-extension-wi-close_button {
+	.close-button {
 		border-color: ButtonText;
 	}
 }
