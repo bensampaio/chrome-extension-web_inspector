@@ -15,6 +15,15 @@ const wi = {
 		contentBox: $(),
 		element: $(),
 		elements: $(),
+		observer: new MutationObserver((mutations) => {
+			mutations.forEach((mutation) => {
+				mutation.addedNodes.forEach((node) => {
+					if (node.nodeType === Node.ELEMENT_NODE) {
+						wi.events.elementCreated(node);
+					}
+				});
+			});
+		}),
 
 		addElements(newElements) {
 			if (newElements.length > 0) {
@@ -38,17 +47,20 @@ const wi = {
 			if (this.active) {
 				toggleEvent = 'on';
 				this.addElements($(elementsLogic.selector).filter(elementsLogic.filter));
+
+				// Watch for elements added to the page while active
+				this.observer.observe(document.body, { childList: true, subtree: true });
 			}
 			else {
 				toggleEvent = 'off';
+				this.observer.disconnect();
 				this.resetElements();
 				wi.box.remove();
 			}
 
 			// Remove Data Box when user clicks outside
 			$(document)
-				[toggleEvent]('click', wi.events.documentClicked)
-				[toggleEvent]('DOMNodeInserted', wi.events.elementCreated);
+				[toggleEvent]('click', wi.events.documentClicked);
 
 			// Move Data Box on scroll
 			$(window)
@@ -101,9 +113,9 @@ const wi = {
 			}
 		},
 
-		elementCreated(event) {
+		elementCreated(node) {
 			if (wi.current.active) {
-				const domCreated = $(event.target);
+				const domCreated = $(node);
 				const elementsLogic = wi.elements;
 
 				if (!domCreated.hasClass(wi.css.CONTENT_BOX_CLASS)) {
@@ -134,12 +146,12 @@ const wi = {
 		},
 
 		keyPress(event) {
-			console.log(event.keyCode);
 			if (wi.current.active) {
 
-				// If 'ESC' is pressed send request to the background page
+				// If 'ESC' is pressed deactivate and tell the background page to update the icon
 				if (event.keyCode == 27) {
-					chrome.extension.sendRequest({ action: 'toggleIcon' });
+					wi.current.toggleStatus();
+					chrome.runtime.sendMessage({ action: 'statusChanged', active: wi.current.active });
 				}
 			}
 		},
@@ -428,3 +440,11 @@ const wi = {
 };
 
 wi.elements.init();
+
+// When the extension icon is clicked the background page asks to toggle
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+	if (request && request.action === 'toggleStatus') {
+		wi.current.toggleStatus();
+		sendResponse({ active: wi.current.active });
+	}
+});

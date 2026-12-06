@@ -1,7 +1,7 @@
 {
   "name": "chrome-extension-web_inspector",
   "description": "",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "devDependencies": {
     "gulp": "^4.0.2",
     "gulp-babel-minify": "^0.5.0",

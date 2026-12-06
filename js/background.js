@@ -1,50 +1,35 @@
-const currentIcons = {};
+// The content script (init.js) owns the active/inactive state of each tab.
+// This service worker keeps no state, because MV3 may stop it at any time.
 
-const toggleIcon = (tab) => {
-	const tabId = tab.id;
+const setIcon = (tabId, active) => {
+	// Resolve from the extension root: a relative path would resolve from dist/, where the worker lives
+	const path = chrome.runtime.getURL('img/icon_' + (active ? 'active' : 'inactive') + '.png');
 
-	if(!(tabId in currentIcons)) {
-		resetTabIcon(tabId);
+	chrome.action.setIcon({ path: path, tabId: tabId }).catch((error) => console.error('Web Inspector: setIcon failed', error));
+};
+
+// When extension icon is clicked, ask the page to toggle and update the icon with the result
+chrome.action.onClicked.addListener((tab) => {
+	chrome.tabs.sendMessage(tab.id, { action: 'toggleStatus' })
+		.then((response) => {
+			if (response) {
+				setIcon(tab.id, response.active);
+			}
+		})
+		// Pages without the content script (chrome://, Web Store, tabs opened before install)
+		.catch(() => {});
+});
+
+// When a tab starts loading a new page its content script starts inactive
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+	if (changeInfo.status === 'loading') {
+		setIcon(tabId, false);
 	}
-
-	currentIcons[tabId] = !currentIcons[tabId];
-
-	chrome.browserAction.setIcon({ path : "img/icon_" + (currentIcons[tabId]? "active" : "inactive") + '.png', tabId : tabId });
-
-	chrome.tabs.executeScript({
-		code: 'wi.current.toggleStatus()'
-	});
-}
-
-const resetTabIcon = (tabId) => {
-	currentIcons[tabId] = false;
-}
-
-// When extension icon is clicked
-chrome.browserAction.onClicked.addListener(toggleIcon);
-
-// When a new tab is created initializes its properties
-chrome.tabs.onCreated.addListener((tab) => {
-	resetTabIcon(tab.id);
 });
 
-// When a tab content is updated resets its properties
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
-	resetTabIcon(tabId);
-});
-
-// When a tab is removed removes its properties
-chrome.tabs.onRemoved.addListener((tabId, removeInfo) => {
-	currentIcons[tabId] = null;
-});
-
-// When the extension interacts with the background page
-chrome.extension.onRequest.addListener((request, sender) => {
-	if(request && typeof request.action !== 'undefined' && sender && typeof sender.tab !== 'undefined') {
-		switch(request.action) {
-			case 'toggleIcon':
-				toggleIcon(sender.tab);
-			break;
-		}
+// When the page changes its own status (e.g. ESC key)
+chrome.runtime.onMessage.addListener((request, sender) => {
+	if (request && request.action === 'statusChanged' && sender && sender.tab) {
+		setIcon(sender.tab.id, request.active);
 	}
 });

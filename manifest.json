@@ -1,9 +1,9 @@
 {
 
-	"manifest_version": 2,
+	"manifest_version": 3,
 	"name": "Web Inspector",
 	"short_name": "WI",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"author": "Bruno Sampaio",
 
 	"default_locale": "en",
@@ -15,12 +15,12 @@
 	},
 
 	"background": {
-		"scripts": [ "dist/background.min.js" ]
+		"service_worker": "dist/background.min.js"
 	},
 
-	"browser_action": {
+	"action": {
 		"default_icon": "img/icon_inactive.png",
-		"name": "Click to activate or deactivate on current page."
+		"default_title": "Click to activate or deactivate on current page."
 	},
 
 	"content_scripts": [
@@ -29,11 +29,6 @@
 			"css": [ "dist/general.min.css" ],
 			"js": [ "dist/jquery.min.js", "dist/init.min.js" ]
 		}
-	],
-
-	"permissions": [
-		"http://*/*", 
-		"https://*/*"    
 	]
 
 }
