@@ -7,12 +7,25 @@ interface MetadataField {
 	value: string | null | undefined;
 }
 
+// The Data Box currently shown and the element it inspects
+interface OpenBox {
+	element: Element;
+	contentBox: HTMLDivElement;
+	dataBox: HTMLDivElement;
+	fillerBox: HTMLDivElement;
+	closeButton: HTMLDivElement;
+}
+
 // Inline styles set by utils.setStyles; numbers are converted to pixels
 type StyleProperty =
 	'top' | 'bottom' | 'left' | 'right' |
 	'width' | 'height' | 'display' |
 	'paddingTop' | 'paddingBottom' | 'marginTop' | 'marginBottom';
 type StyleMap = Partial<Record<StyleProperty, string | number>>;
+
+// Checks the node type rather than using instanceof, which fails for nodes from other frames
+const isElement = (target: EventTarget | null): target is Element =>
+	target !== null && 'nodeType' in target && target.nodeType === Node.ELEMENT_NODE;
 
 // Computed style properties read by utils.contentSize
 type BoxProperty =
@@ -33,14 +46,13 @@ const wi = {
 
 	current: {
 		active: false,
-		contentBox: null as HTMLElement | null,
-		element: null as Element | null,
+		box: null as OpenBox | null,
 		elements: new Set<Element>(),
 		observer: new MutationObserver((mutations) => {
 			mutations.forEach((mutation) => {
 				mutation.addedNodes.forEach((node) => {
-					if (node.nodeType === Node.ELEMENT_NODE) {
-						wi.events.elementCreated(node as Element);
+					if (isElement(node)) {
+						wi.events.elementCreated(node);
 					}
 				});
 			});
@@ -169,7 +181,9 @@ const wi = {
 				wi.box.remove();
 
 				// Add new box
-				wi.box.add(event.target as Element);
+				if (isElement(event.target)) {
+					wi.box.add(event.target);
+				}
 			}
 		},
 
@@ -185,8 +199,8 @@ const wi = {
 		},
 
 		windowResizeOrScroll(): void {
-			if (wi.current.active && wi.current.contentBox && wi.current.element) {
-				wi.box.setStyles(wi.current.contentBox, wi.current.element);
+			if (wi.current.active && wi.current.box) {
+				wi.box.setStyles(wi.current.box);
 			}
 		},
 
@@ -239,13 +253,18 @@ const wi = {
 			});
 
 			contentBox.addEventListener('change', (event) => {
-				const select = (event.target as Element).closest<HTMLSelectElement>('select.' + wi.css.COLOR_SELECT_CLASS);
+				const select = isElement(event.target) ? event.target.closest('select.' + wi.css.COLOR_SELECT_CLASS) : null;
 
-				if (!select) {
+				// The select and its field are created by this script, so instanceof is reliable here
+				if (!(select instanceof HTMLSelectElement)) {
 					return;
 				}
 
-				const field = select.previousElementSibling as HTMLElement;
+				const field = select.previousElementSibling;
+
+				if (!(field instanceof HTMLElement)) {
+					return;
+				}
 
 				const colorType = select.value;
 				const rgbValue = field.dataset.rgb || field.textContent || '';
@@ -275,11 +294,12 @@ const wi = {
 			// Add Content Box to Document
 			document.body.append(contentBox);
 
-			// Set Content Box Styles
-			this.setStyles(contentBox, elementToInspect);
+			const box: OpenBox = { element: elementToInspect, contentBox, dataBox, fillerBox, closeButton };
 
-			wi.current.contentBox = contentBox;
-			wi.current.element = elementToInspect;
+			// Set Content Box Styles
+			this.setStyles(box);
+
+			wi.current.box = box;
 		},
 
 		getMetadata(elementToInspect: Element): MetadataField[] {
@@ -337,10 +357,7 @@ const wi = {
 			];
 		},
 
-		setStyles(contentBox: HTMLElement, elementToInspect: Element): void {
-			const dataBox = contentBox.querySelector<HTMLElement>(':scope > .' + wi.css.DATA_BOX_CLASS)!;
-			const fillerBox = contentBox.querySelector<HTMLElement>(':scope > .' + wi.css.FILLER_BOX_CLASS)!;
-			const closeButton = contentBox.querySelector<HTMLElement>(':scope > .' + wi.css.CLOSE_BUTTON_CLASS)!;
+		setStyles({ element: elementToInspect, contentBox, dataBox, fillerBox, closeButton }: OpenBox): void {
 			const contentBoxComputed = getComputedStyle(contentBox);
 
 			const windowWidth = window.innerWidth;
@@ -447,9 +464,8 @@ const wi = {
 
 
 		remove(): void {
-			wi.current.contentBox?.remove();
-			wi.current.contentBox = null;
-			wi.current.element = null;
+			wi.current.box?.contentBox.remove();
+			wi.current.box = null;
 		},
 
 	},
@@ -490,8 +506,12 @@ const wi = {
 
 		// Apply a map of styles, adding 'px' to numeric values like jQuery's .css() did
 		setStyles(element: HTMLElement, styles: StyleMap): void {
-			for (const [property, value] of Object.entries(styles) as [StyleProperty, string | number][]) {
-				element.style[property] = typeof value === 'number' ? value + 'px' : value;
+			for (const [property, value] of Object.entries(styles)) {
+				if (value !== undefined) {
+					// setProperty takes CSS names, e.g. paddingTop -> padding-top
+					const cssProperty = property.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
+					element.style.setProperty(cssProperty, typeof value === 'number' ? value + 'px' : value);
+				}
 			}
 		},
 
