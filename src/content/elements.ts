@@ -1,88 +1,64 @@
 import { hideBox, showBox } from './box';
-import {
-	CONTAINER_SELECTOR,
-	CSS_CLASS,
-	INSPECTABLE_SELECTOR,
-	WITHOUT_CONTAINERS_SELECTOR,
-} from './constants';
+import { CSS_CLASS, INSPECTABLE_LEAF_SELECTOR } from './constants';
 import { isElement } from './functions/dom';
 
-// Elements currently marked as inspectable
-const tracked = new Set<Element>();
+const ELEMENT_SELECTOR = `.${CSS_CLASS.ELEMENT}`;
 
 // Inspectable descendants of root that don't contain any containers
-export const findInspectableElements = (root: ParentNode): Element[] => {
-	return [...root.querySelectorAll(INSPECTABLE_SELECTOR)].filter((element) =>
-		element.matches(WITHOUT_CONTAINERS_SELECTOR),
-	);
-};
+export const findInspectableElements = (root: ParentNode): Element[] => [
+	...root.querySelectorAll(INSPECTABLE_LEAF_SELECTOR),
+];
 
-const handleElementClick = (event: Event): void => {
+// One delegated listener for every marked element. It runs in the capture phase so the page's own
+// handlers can't swallow the click, and the closest marked element is inspected (not a plain child).
+const handleClick = (event: MouseEvent): void => {
+	const element = isElement(event.target) ? event.target.closest(ELEMENT_SELECTOR) : null;
+
+	if (!element) {
+		return;
+	}
+
 	event.preventDefault();
 	event.stopPropagation();
 
-	// Remove existing box
 	hideBox();
+	showBox(element);
+};
 
-	// Add new box
-	if (isElement(event.target)) {
-		showBox(event.target);
+const markElements = (elements: Iterable<Element>): void => {
+	for (const element of elements) {
+		element.classList.add(CSS_CLASS.ELEMENT);
 	}
 };
 
-const addElements = (newElements: Element[]): void => {
-	newElements.forEach((element) => {
-		element.classList.add(CSS_CLASS.ELEMENT);
-		element.addEventListener('click', handleElementClick);
-		tracked.add(element);
-	});
-};
-
-const resetElements = (): void => {
-	tracked.forEach((element) => {
-		element.classList.remove(CSS_CLASS.ELEMENT);
-		element.removeEventListener('click', handleElementClick);
-	});
-	tracked.clear();
-};
-
 const handleElementCreated = (node: Element): void => {
-	if (!node.classList.contains(CSS_CLASS.CONTENT_BOX)) {
-		const newElements = findInspectableElements(node).filter(
-			(element) => !element.classList.contains(CSS_CLASS.ELEMENT),
-		);
+	markElements(findInspectableElements(node));
 
-		// If the created DOM is a inspectable element and doesn't contain any containers
-		if (
-			!node.classList.contains(CSS_CLASS.ELEMENT) &&
-			node.matches(INSPECTABLE_SELECTOR) &&
-			!node.querySelector(CONTAINER_SELECTOR)
-		) {
-			newElements.push(node);
-		}
-
-		// Add new Elements to Current Elements List
-		addElements(newElements);
+	if (node.matches(INSPECTABLE_LEAF_SELECTOR)) {
+		node.classList.add(CSS_CLASS.ELEMENT);
 	}
 };
 
 const observer = new MutationObserver((mutations) => {
-	mutations.forEach((mutation) => {
-		mutation.addedNodes.forEach((node) => {
-			if (isElement(node)) {
-				handleElementCreated(node);
-			}
-		});
-	});
+	mutations
+		.values()
+		.flatMap((mutation) => mutation.addedNodes.values())
+		.filter(isElement)
+		.forEach(handleElementCreated);
 });
 
-// Mark the page's inspectable elements and watch for elements added to the page
-export const startTracking = (): void => {
-	addElements(findInspectableElements(document));
+// Mark the page's inspectable elements and watch for elements added to the page.
+// The click listener is removed when signal aborts.
+export const startTracking = (signal: AbortSignal): void => {
+	markElements(findInspectableElements(document));
 	observer.observe(document.body, { childList: true, subtree: true });
+	document.addEventListener('click', handleClick, { capture: true, signal });
 };
 
 export const stopTracking = (): void => {
 	observer.disconnect();
-	resetElements();
+
+	for (const element of document.querySelectorAll(ELEMENT_SELECTOR)) {
+		element.classList.remove(CSS_CLASS.ELEMENT);
+	}
 };

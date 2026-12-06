@@ -1,13 +1,15 @@
 import { defineManifest } from '@crxjs/vite-plugin';
+import pkg from './package.json' with { type: 'json' };
 
 export default defineManifest({
 	manifest_version: 3,
 	name: 'Web Inspector',
 	short_name: 'WI',
-	version: '0.7.0',
+	version: pkg.version,
+	minimum_chrome_version: '140',
 
 	default_locale: 'en',
-	description: '',
+	description: '__MSG_extensionDescription__',
 	icons: {
 		16: 'img/logo16.png',
 		48: 'img/logo48.png',

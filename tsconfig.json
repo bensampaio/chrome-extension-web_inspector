@@ -1,7 +1,7 @@
 {
 	"compilerOptions": {
-		"target": "ES2024",
-		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"target": "ESNext",
+		"lib": ["ESNext", "DOM"],
 		"module": "ESNext",
 		"moduleResolution": "bundler",
 		"types": ["chrome", "vite/client"],

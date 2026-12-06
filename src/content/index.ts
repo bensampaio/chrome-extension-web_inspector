@@ -9,7 +9,7 @@ chrome.runtime.onMessage.addListener(
 		_sender,
 		sendResponse: (response: ToggleStatusResponse) => void,
 	) => {
-		if (request && request.action === 'toggleStatus') {
+		if (request?.action === 'toggleStatus') {
 			sendResponse({ active: toggleInspector() });
 		}
 	},

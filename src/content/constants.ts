@@ -1,4 +1,4 @@
-// Class names added to the page and to the Data Box (styled in index.css)
+// Class names added to the page (styled in index.css) and to the Data Box (styled in box/box.css)
 export const CSS_CLASS = {
 	ELEMENT: 'chrome-extension-wi-element',
 	COLOR_SELECT: 'chrome-extension-wi-color_select',
@@ -9,7 +9,7 @@ export const CSS_CLASS = {
 	FILLER_BOX: 'chrome-extension-wi-filler_box',
 } as const;
 
-export const CONTAINER_TAGS = [
+const CONTAINER_TAGS = new Set([
 	'ARTICLE',
 	'ASIDE',
 	'DIV',
@@ -23,10 +23,10 @@ export const CONTAINER_TAGS = [
 	'SECTION',
 	'TABLE',
 	'UL',
-];
-export const MULTIMEDIA_TAGS = ['AUDIO', 'IMG', 'VIDEO'];
-export const REFERENCE_TAGS = ['A', 'IFRAME', 'EMBED', 'OBJECT'];
-export const TEXT_TAGS = [
+]);
+const MULTIMEDIA_TAGS = new Set(['AUDIO', 'IMG', 'VIDEO']);
+const REFERENCE_TAGS = new Set(['A', 'IFRAME', 'EMBED', 'OBJECT']);
+const TEXT_TAGS = new Set([
 	'ABBR',
 	'ADDRESS',
 	'B',
@@ -72,14 +72,21 @@ export const TEXT_TAGS = [
 	'TD',
 	'U',
 	'VAR',
-];
+]);
+
+const toSelector = (tags: Set<string>): string => [...tags].join(',');
 
 // Elements that can be inspected
-export const INSPECTABLE_SELECTOR =
-	REFERENCE_TAGS.join(',') + ',' + TEXT_TAGS.join(',') + ',' + MULTIMEDIA_TAGS.join(',');
+export const INSPECTABLE_SELECTOR = toSelector(
+	REFERENCE_TAGS.union(TEXT_TAGS).union(MULTIMEDIA_TAGS),
+);
+
+// Elements that link to other resources, and media elements
+export const REFERENCE_SELECTOR = toSelector(REFERENCE_TAGS);
+export const MULTIMEDIA_SELECTOR = toSelector(MULTIMEDIA_TAGS);
 
 // Elements that group other content
-export const CONTAINER_SELECTOR = CONTAINER_TAGS.join(',');
+export const CONTAINER_SELECTOR = toSelector(CONTAINER_TAGS);
 
-// Elements that don't contain any containers
-export const WITHOUT_CONTAINERS_SELECTOR = ':not(:has(' + CONTAINER_SELECTOR + '))';
+// Inspectable elements that don't contain any containers
+export const INSPECTABLE_LEAF_SELECTOR = `:is(${INSPECTABLE_SELECTOR}):not(:has(${CONTAINER_SELECTOR}))`;

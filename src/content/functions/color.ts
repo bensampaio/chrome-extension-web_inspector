@@ -1,22 +1,17 @@
-const RGB_REGEX = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/;
-const HEX_DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'];
+const RGB_REGEX = /^rgb\((?<r>\d+),\s*(?<g>\d+),\s*(?<b>\d+)\)$/;
 
-const hex = (x: string): string => {
-	const n = Number(x);
-	return isNaN(n) ? '00' : HEX_DIGITS[(n - (n % 16)) / 16] + HEX_DIGITS[n % 16];
-};
+// Computed styles serialize 'transparent' as a fully transparent black
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 
 export const rgbToHex = (rgb: string): string => {
-	const match = rgb.match(RGB_REGEX);
+	const groups = rgb.match(RGB_REGEX)?.groups;
 
 	// Leave values that aren't plain rgb() (e.g. rgba with alpha) untouched
-	if (!match) {
+	if (!groups) {
 		return rgb;
 	}
 
-	return '#' + hex(match[1]) + hex(match[2]) + hex(match[3]);
+	return '#' + Uint8Array.of(Number(groups.r), Number(groups.g), Number(groups.b)).toHex();
 };
 
-export const parseColor = (str: string): string => {
-	return str == 'transparent' ? '' : str;
-};
+export const parseColor = (str: string): string => (str === TRANSPARENT ? '' : str);

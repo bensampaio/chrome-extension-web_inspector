@@ -1,18 +1,14 @@
-export const parseSourceURL = (str: string | null | undefined): string | null | undefined => {
-	if (str && str.indexOf('://') == -1) {
-		str =
-			window.location.protocol +
-			'//' +
-			window.location.host +
-			(window.location.port ? ':' + window.location.port : '') +
-			(str.charAt(0) == '/' ? '' : '/') +
-			str;
-	}
+// Schemes that are safe to render as clickable links in the Data Box
+const LINK_PROTOCOLS = new Set(['http:', 'https:', 'data:', 'blob:']);
 
-	return str;
-};
+// Resolve a (possibly relative) URL against the page, honoring <base href>
+export const parseSourceURL = (str: string | null | undefined): string | null | undefined =>
+	str ? (URL.parse(str, document.baseURI)?.href ?? str) : str;
+
+export const isLinkableURL = (str: string): boolean =>
+	LINK_PROTOCOLS.has(URL.parse(str)?.protocol ?? '');
 
 export const parseBackgroundImage = (str: string): string => {
-	const match = str.match(/^url\(["']?(.*?)["']?\)$/);
-	return match ? (parseSourceURL(match[1]) ?? '') : '';
+	const match = str.match(/^url\((?<quote>["']?)(?<url>.*?)\k<quote>\)$/);
+	return parseSourceURL(match?.groups?.url) ?? '';
 };

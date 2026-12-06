@@ -2,47 +2,54 @@ import type { StatusChangedMessage } from '../shared/messages';
 import { hideBox, repositionBox } from './box';
 import { startTracking, stopTracking } from './elements';
 
-let active = false;
+// Aborting it removes every listener added while active; it only exists while active
+let controller: AbortController | null = null;
+
+const notifyStatusChanged = (active: boolean): void => {
+	// Promise.try also catches the synchronous "Extension context invalidated" error thrown after
+	// the extension is reloaded or updated while this page stays open
+	Promise.try(() =>
+		chrome.runtime.sendMessage<StatusChangedMessage>({ action: 'statusChanged', active }),
+	).catch(() => {});
+};
 
 const handleKeyDown = (event: KeyboardEvent): void => {
 	// If 'ESC' is pressed deactivate and tell the background page to update the icon
 	if (event.key === 'Escape') {
-		toggleInspector();
-		chrome.runtime.sendMessage<StatusChangedMessage>({ action: 'statusChanged', active });
+		notifyStatusChanged(toggleInspector());
 	}
 };
 
 const activate = (): void => {
-	startTracking();
+	controller = new AbortController();
+	const { signal } = controller;
+
+	startTracking(signal);
 
 	// Remove Data Box when user clicks outside
-	document.addEventListener('click', hideBox);
+	document.addEventListener('click', hideBox, { signal });
 
 	// Deactivate on ESC and move Data Box on resize or scroll
-	window.addEventListener('keydown', handleKeyDown);
-	window.addEventListener('resize', repositionBox);
-	window.addEventListener('scroll', repositionBox);
+	window.addEventListener('keydown', handleKeyDown, { signal });
+	window.addEventListener('resize', repositionBox, { signal });
+	window.addEventListener('scroll', repositionBox, { passive: true, signal });
 };
 
 const deactivate = (): void => {
+	controller?.abort();
+	controller = null;
+
 	stopTracking();
 	hideBox();
-
-	document.removeEventListener('click', hideBox);
-	window.removeEventListener('keydown', handleKeyDown);
-	window.removeEventListener('resize', repositionBox);
-	window.removeEventListener('scroll', repositionBox);
 };
 
 // Change Application Status and return the new one
 export const toggleInspector = (): boolean => {
-	active = !active;
-
-	if (active) {
-		activate();
-	} else {
+	if (controller) {
 		deactivate();
+	} else {
+		activate();
 	}
 
-	return active;
+	return controller !== null;
 };

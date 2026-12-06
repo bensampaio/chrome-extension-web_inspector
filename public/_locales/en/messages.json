@@ -1,4 +1,8 @@
 {
+	"extensionDescription": {
+		"message": "Click any element on a web page to see its font, colors, size and source — no DevTools needed."
+	},
+
 	"fieldWidthLabel": {
 		"message": "Width"
 	},

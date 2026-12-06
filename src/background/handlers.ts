@@ -6,32 +6,38 @@ import type {
 
 const setIcon = (tabId: number, active: boolean): void => {
 	// Resolve from the extension root: a relative path would resolve from dist/, where the worker lives
-	const path = chrome.runtime.getURL('img/icon_' + (active ? 'active' : 'inactive') + '.png');
+	const path = chrome.runtime.getURL(`img/icon_${active ? 'active' : 'inactive'}.png`);
 
 	chrome.action
-		.setIcon({ path: path, tabId: tabId })
+		.setIcon({ path, tabId })
 		.catch((error: unknown) => console.error('Web Inspector: setIcon failed', error));
 };
 
+// Chrome's error when the tab has no content script (chrome://, Web Store, tabs opened before install)
+const NO_RECEIVER = 'Receiving end does not exist';
+
 // When extension icon is clicked, ask the page to toggle and update the icon with the result
-export const handleActionClick = (tab: chrome.tabs.Tab): void => {
+export const handleActionClick = async (tab: chrome.tabs.Tab): Promise<void> => {
 	const tabId = tab.id;
 
 	if (tabId === undefined) {
 		return;
 	}
 
-	chrome.tabs
-		.sendMessage<ToggleStatusMessage, ToggleStatusResponse | undefined>(tabId, {
-			action: 'toggleStatus',
-		})
-		.then((response) => {
-			if (response) {
-				setIcon(tabId, response.active);
-			}
-		})
-		// Pages without the content script (chrome://, Web Store, tabs opened before install)
-		.catch(() => {});
+	try {
+		const response = await chrome.tabs.sendMessage<
+			ToggleStatusMessage,
+			ToggleStatusResponse | undefined
+		>(tabId, { action: 'toggleStatus' });
+
+		if (response) {
+			setIcon(tabId, response.active);
+		}
+	} catch (error) {
+		if (!(Error.isError(error) && error.message.includes(NO_RECEIVER))) {
+			console.error('Web Inspector: toggle failed', error);
+		}
+	}
 };
 
 // When a tab starts loading a new page its content script starts inactive
@@ -46,7 +52,7 @@ export const handleMessage = (
 	request: ExtensionMessage | undefined,
 	sender: chrome.runtime.MessageSender,
 ): void => {
-	if (request && request.action === 'statusChanged' && sender.tab?.id !== undefined) {
+	if (request?.action === 'statusChanged' && sender.tab?.id !== undefined) {
 		setIcon(sender.tab.id, request.active);
 	}
 };

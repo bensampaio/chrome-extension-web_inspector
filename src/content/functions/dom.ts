@@ -15,16 +15,19 @@ type BoxProperty =
 export const isElement = (target: EventTarget | null): target is Element =>
 	target !== null && 'nodeType' in target && target.nodeType === Node.ELEMENT_NODE;
 
-export const createDiv = (className: string, text?: string): HTMLDivElement => {
-	const div = document.createElement('div');
-	div.className = className;
-
-	if (text) {
-		div.textContent = text;
-	}
-
-	return div;
+// Create an element, assign its properties and append its children (strings become text nodes)
+export const createElement = <K extends keyof HTMLElementTagNameMap>(
+	tag: K,
+	props: Partial<HTMLElementTagNameMap[K]> = {},
+	...children: (Node | string)[]
+): HTMLElementTagNameMap[K] => {
+	const element = Object.assign(document.createElement(tag), props);
+	element.append(...children);
+	return element;
 };
+
+export const createDiv = (className: string, text?: string): HTMLDivElement =>
+	createElement('div', { className }, ...(text ? [text] : []));
 
 // Apply a map of styles, adding 'px' to numeric values like jQuery's .css() did
 export const setStyles = (element: HTMLElement, styles: StyleMap): void => {
@@ -32,7 +35,7 @@ export const setStyles = (element: HTMLElement, styles: StyleMap): void => {
 		if (value !== undefined) {
 			// setProperty takes CSS names, e.g. paddingTop -> padding-top
 			const cssProperty = property.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
-			element.style.setProperty(cssProperty, typeof value === 'number' ? value + 'px' : value);
+			element.style.setProperty(cssProperty, typeof value === 'number' ? `${value}px` : value);
 		}
 	}
 };
@@ -43,20 +46,11 @@ export const getContentSize = (
 	styles: CSSStyleDeclaration,
 ): { width: number; height: number } => {
 	const rect = element.getBoundingClientRect();
-	const px = (property: BoxProperty): number => parseFloat(styles[property]) || 0;
+	const sum = (...properties: BoxProperty[]): number =>
+		properties.reduce((total, property) => total + (Number.parseFloat(styles[property]) || 0), 0);
 
 	return {
-		width:
-			rect.width -
-			px('paddingLeft') -
-			px('paddingRight') -
-			px('borderLeftWidth') -
-			px('borderRightWidth'),
-		height:
-			rect.height -
-			px('paddingTop') -
-			px('paddingBottom') -
-			px('borderTopWidth') -
-			px('borderBottomWidth'),
+		width: rect.width - sum('paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'),
+		height: rect.height - sum('paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'),
 	};
 };

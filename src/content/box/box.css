@@ -1,0 +1,88 @@
+/* Data Box styles, loaded into the host's shadow root, so page styles can't reach them */
+
+.chrome-extension-wi-content_box {
+	/* Reset first: drops the popover UA styles (fixed, centered, padded, bordered, overflow: auto)
+	   and blocks inherited page styles (font, color, cursor, ...) coming through the host */
+	all: initial;
+
+	--wi-border: 10px;
+	--wi-background: #eee;
+
+	font-family:
+		'HelveticaNeue-Light', 'Helvetica Neue Light', 'Helvetica Neue', Helvetica, Arial,
+		'Lucida Grande', sans-serif;
+	font-size: 13px;
+	line-height: 1.5em;
+	text-align: left;
+	min-width: 350px;
+	position: absolute;
+	top: -100px;
+	left: -100px;
+	border: var(--wi-border) solid var(--wi-background);
+	border-radius: var(--wi-border);
+	box-sizing: content-box;
+	box-shadow: 0 0 30px rgb(50 50 50);
+}
+
+.chrome-extension-wi-close_button {
+	font-size: 10px;
+	line-height: 2em;
+	width: 2em;
+	height: 2em;
+	text-align: center;
+	border: 2px solid #fff;
+	border-radius: 2em;
+	background-color: #000;
+	color: #fff;
+	position: absolute;
+	top: -2em;
+	cursor: pointer;
+
+	&[data-side='left'] {
+		left: -2em;
+	}
+
+	&[data-side='right'] {
+		right: -2em;
+	}
+
+	&:hover {
+		background-color: #444;
+	}
+}
+
+.chrome-extension-wi-data_box,
+.chrome-extension-wi-filler_box {
+	background: var(--wi-background);
+	color: #000;
+}
+
+.chrome-extension-wi-filler_box {
+	position: absolute;
+}
+
+.chrome-extension-wi-data_box > form {
+	margin: 0;
+}
+
+.chrome-extension-wi-data_field {
+	& > label {
+		font-weight: bold;
+		margin-right: 5px;
+	}
+
+	& > a {
+		overflow-wrap: anywhere;
+		outline: none;
+		color: #0b64c0;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+.chrome-extension-wi-color_select {
+	margin-left: 10px;
+}
