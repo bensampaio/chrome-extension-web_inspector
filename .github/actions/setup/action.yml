@@ -1,0 +1,28 @@
+name: Setup
+description: Set up Node and Yarn, then restore node_modules from cache or install dependencies
+
+runs:
+  using: composite
+  steps:
+    # Makes the pinned yarn@4 from package.json available (needed before setup-node's yarn cache)
+    - run: corepack enable
+      shell: bash
+
+    # Caches Yarn's download cache, so a reinstall doesn't download packages again
+    - uses: actions/setup-node@v5
+      with:
+        node-version-file: .nvmrc
+        cache: yarn
+
+    # Caches the installed dependencies, so an unchanged lockfile skips `yarn install` entirely
+    - id: node-modules
+      uses: actions/cache@v4
+      with:
+        path: |
+          node_modules
+          .yarn/install-state.gz
+        key: node-modules-${{ runner.os }}-${{ hashFiles('.nvmrc', '.yarnrc.yml', 'yarn.lock') }}
+
+    - if: steps.node-modules.outputs.cache-hit != 'true'
+      run: yarn install --immutable
+      shell: bash

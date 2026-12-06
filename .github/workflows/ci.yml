@@ -16,13 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      # Makes the pinned yarn@4 from package.json available (needed before setup-node's yarn cache)
-      - run: corepack enable
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: yarn
-      - run: yarn install --immutable
+      - uses: ./.github/actions/setup
       - run: yarn format:check
       - run: yarn typecheck
       - run: yarn test --run

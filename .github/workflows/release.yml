@@ -24,14 +24,8 @@ jobs:
     environment: chrome-web-store
     steps:
       - uses: actions/checkout@v5
-      # Makes the pinned yarn@4 from package.json available (needed before setup-node's yarn cache)
-      - run: corepack enable
-      - uses: actions/setup-node@v5
-        with:
-          node-version-file: .nvmrc
-          cache: yarn
       # Only for the chrome-webstore-upload CLI; the extension itself comes from the CI job
-      - run: yarn install --immutable
+      - uses: ./.github/actions/setup
 
       - uses: actions/download-artifact@v4
         with:
