@@ -1,17 +1,39 @@
-const RGB_REGEX = /^rgb\((?<r>\d+),\s*(?<g>\d+),\s*(?<b>\d+)\)$/;
+import { formatHex, formatHex8, formatRgb, parse, toSrgb, type Color } from './culori';
 
-// Computed styles serialize 'transparent' as a fully transparent black
-const TRANSPARENT = 'rgba(0, 0, 0, 0)';
+interface ColorFormat {
+	id: string;
+	label: string;
+	format: (color: Color) => string | undefined;
+}
 
-export const rgbToHex = (rgb: string): string => {
-	const groups = rgb.match(RGB_REGEX)?.groups;
+// Formats offered by the color select, in order. Add an entry to offer a new one.
+export const COLOR_FORMATS = [
+	{
+		id: 'hex',
+		label: 'HEX',
+		format: (color) => {
+			const rgb = toSrgb(color);
+			return (rgb.alpha ?? 1) < 1 ? formatHex8(rgb) : formatHex(rgb);
+		},
+	},
+	{
+		id: 'rgb',
+		label: 'RGB',
+		format: (color) => formatRgb(toSrgb(color)),
+	},
+] as const satisfies ColorFormat[];
 
-	// Leave values that aren't plain rgb() (e.g. rgba with alpha) untouched
-	if (!groups) {
-		return rgb;
-	}
+export type ColorFormatId = (typeof COLOR_FORMATS)[number]['id'];
 
-	return '#' + Uint8Array.of(Number(groups.r), Number(groups.g), Number(groups.b)).toHex();
+export const DEFAULT_COLOR_FORMAT: ColorFormatId = 'rgb';
+
+// Any CSS color in the given format, or unchanged when it can't be parsed or the format is unknown
+export const formatColor = (css: string, formatId: string): string => {
+	const color = parse(css);
+	const format = COLOR_FORMATS.find(({ id }) => id === formatId);
+
+	return (color && format?.format(color)) || css;
 };
 
-export const parseColor = (str: string): string => (str === TRANSPARENT ? '' : str);
+// Fully transparent colors (e.g. the default background) aren't worth showing
+export const parseColor = (css: string): string => (parse(css)?.alpha === 0 ? '' : css);

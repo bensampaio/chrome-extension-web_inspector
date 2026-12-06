@@ -1,4 +1,4 @@
-import { rgbToHex } from '../functions/color';
+import { formatColor } from '../functions/color';
 import { createElement, isElement, setStyles } from '../functions/dom';
 import { getMetadata } from '../metadata';
 import boxStyles from './box.css?inline';
@@ -29,7 +29,7 @@ interface OpenBox {
 let openBox: OpenBox | null = null;
 let repositionFrame = 0;
 
-// Switch a color field between its RGB and HEX values
+// Show a color field in the format picked in its select
 const handleColorChange = (event: Event): void => {
 	const select = isElement(event.target)
 		? event.target.closest(`.${BOX_CLASS.COLOR_SELECT}`)
@@ -44,15 +44,11 @@ const handleColorChange = (event: Event): void => {
 		.closest(`.${BOX_CLASS.FIELD_CONTENT}`)
 		?.querySelector(`.${BOX_CLASS.FIELD_VALUE}`);
 
-	if (!(field instanceof HTMLElement)) {
+	if (!(field instanceof HTMLElement) || field.dataset.color === undefined) {
 		return;
 	}
 
-	// Cache both formats on first change ('' counts as missing, hence ||= rather than ??=)
-	field.dataset.rgb ||= field.textContent ?? '';
-	field.dataset.hex ||= rgbToHex(field.dataset.rgb);
-
-	field.textContent = select.value === 'hex' ? field.dataset.hex : field.dataset.rgb;
+	field.textContent = formatColor(field.dataset.color, select.value);
 };
 
 const positionBox = ({

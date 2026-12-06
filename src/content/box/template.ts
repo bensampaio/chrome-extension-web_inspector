@@ -1,3 +1,4 @@
+import { COLOR_FORMATS, DEFAULT_COLOR_FORMAT, formatColor } from '../functions/color';
 import { createElement } from '../functions/dom';
 import { isLinkableURL } from '../functions/url';
 import type { MetadataField } from '../types';
@@ -29,6 +30,17 @@ const renderValue = (field: MetadataField & { value: string }): HTMLElement => {
 		);
 	}
 
+	// Colors keep their computed value, which the color select formats
+	if (field.id.includes('color')) {
+		const value = createElement(
+			'span',
+			{ className: BOX_CLASS.FIELD_VALUE },
+			formatColor(field.value, DEFAULT_COLOR_FORMAT),
+		);
+		value.dataset.color = field.value;
+		return value;
+	}
+
 	return createElement('span', { className: BOX_CLASS.FIELD_VALUE }, field.value);
 };
 
@@ -56,8 +68,13 @@ export const renderFields = (metadata: MetadataField[]): HTMLDListElement => {
 						className: BOX_CLASS.COLOR_SELECT,
 						ariaLabel: chrome.i18n.getMessage('colorFormatLabel', field.label),
 					},
-					createElement('option', { value: 'hex' }, 'HEX'),
-					createElement('option', { value: 'rgb', defaultSelected: true }, 'RGB'),
+					...COLOR_FORMATS.map(({ id, label }) =>
+						createElement(
+							'option',
+							{ value: id, defaultSelected: id === DEFAULT_COLOR_FORMAT },
+							label,
+						),
+					),
 				),
 			);
 		}

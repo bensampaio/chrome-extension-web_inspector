@@ -1,3 +1,5 @@
+import { parse, toSrgb, wcagContrast, type Rgb } from './culori';
+
 // Color math for WCAG 2 contrast checks. Channels are 0-255, alpha is 0-1.
 export interface RGBA {
 	r: number;
@@ -11,11 +13,20 @@ export const WHITE: RGBA = { r: 255, g: 255, b: 255, a: 1 };
 
 export const gray = (value: number): RGBA => ({ r: value, g: value, b: value, a: 1 });
 
-let context: OffscreenCanvasRenderingContext2D | null = null;
 const cache = new Map<string, RGBA>();
 
-// Normalize any CSS color (computed styles may be rgb(), oklch(), color(srgb ...), ...) by painting
-// it on a 1x1 canvas and reading the pixel back
+const toCulori = ({ r, g, b, a }: RGBA): Rgb => ({
+	mode: 'rgb',
+	r: r / 255,
+	g: g / 255,
+	b: b / 255,
+	alpha: a,
+});
+
+const clamp = (value: number): number => Math.min(Math.max(value, 0), 1);
+
+// Normalize any CSS color (computed styles may be rgb(), oklch(), color(display-p3 ...), ...) to
+// sRGB, gamut mapping colors outside it. Unparseable colors count as transparent.
 export const toRgba = (css: string): RGBA => {
 	const cached = cache.get(css);
 
@@ -23,19 +34,16 @@ export const toRgba = (css: string): RGBA => {
 		return cached;
 	}
 
-	context ??= new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
-
-	if (!context) {
-		return BLACK;
-	}
-
-	context.clearRect(0, 0, 1, 1);
-	context.fillStyle = '#0000';
-	context.fillStyle = css;
-	context.fillRect(0, 0, 1, 1);
-
-	const [r = 0, g = 0, b = 0, a = 0] = context.getImageData(0, 0, 1, 1).data;
-	const color = { r, g, b, a: a / 255 };
+	const parsed = parse(css);
+	const rgb = parsed ? toSrgb(parsed) : undefined;
+	const color = rgb
+		? {
+				r: clamp(rgb.r) * 255,
+				g: clamp(rgb.g) * 255,
+				b: clamp(rgb.b) * 255,
+				a: clamp(rgb.alpha ?? 1),
+			}
+		: { r: 0, g: 0, b: 0, a: 0 };
 
 	cache.set(css, color);
 
@@ -60,22 +68,8 @@ export const composite = (top: RGBA, bottom: RGBA): RGBA => {
 	};
 };
 
-// WCAG 2 relative luminance
-export const luminance = ({ r, g, b }: RGBA): number => {
-	const linear = (channel: number): number => {
-		const c = channel / 255;
-		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-	};
-
-	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-};
-
-// WCAG 2 contrast ratio, from 1 to 21
-export const contrast = (a: RGBA, b: RGBA): number => {
-	const la = luminance(a);
-	const lb = luminance(b);
-	return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-};
+// WCAG 2 contrast ratio, from 1 to 21. Alpha is ignored: composite translucent colors first.
+export const contrast = (a: RGBA, b: RGBA): number => wcagContrast(toCulori(a), toCulori(b));
 
 // Interpolate from a (t = 0) to b (t = 1)
 export const mix = (a: RGBA, b: RGBA, t: number): RGBA => ({
