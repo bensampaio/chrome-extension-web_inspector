@@ -1,11 +1,19 @@
-import { darkModeQuery, getCanvasColor, getEffectiveBackground } from '../functions/background';
+import {
+	darkModeQuery,
+	getCanvasColor,
+	getEffectiveBackground,
+	type EffectiveBackground,
+} from '../functions/background';
 import {
 	BLACK,
+	GRAY_LUMINANCE,
 	WHITE,
 	adjustUntil,
 	contrast,
 	gray,
+	luminance,
 	mix,
+	ratio,
 	toCss,
 	type RGBA,
 } from '../functions/contrast';
@@ -23,21 +31,33 @@ const DARK_LINK: RGBA = { r: 108, g: 180, b: 255, a: 1 };
 // How far outside the box the page is sampled
 const SAMPLE_OFFSET = 4;
 
-// Grays from min to max, nearest to the given one first
-const graysByDistance = (from: number, min = 0, max = 255): number[] =>
-	Array.from({ length: max - min + 1 }, (_, i) => min + i).toSorted(
-		(a, b) => Math.abs(a - from) - Math.abs(b - from),
-	);
+// Grays from min to max, nearest to the given one first (the lower one first on ties). Walks
+// outwards from it rather than sorting, as the edge ring searches from a different gray each pass.
+function* graysByDistance(from: number, min = 0, max = 255): Generator<number> {
+	for (let distance = 0; from - distance >= min || from + distance <= max; distance++) {
+		if (from - distance >= min && from - distance <= max) {
+			yield from - distance;
+		}
+
+		if (distance > 0 && from + distance >= min && from + distance <= max) {
+			yield from + distance;
+		}
+	}
+}
 
 // Grays the background may use, so the box always reads as light in light mode and dark in dark
 // mode. The edge ring, not the background, is what guarantees contrast with the page.
-const LIGHT_BACKGROUNDS = graysByDistance(LIGHT_GRAY, 200, 255);
-const DARK_BACKGROUNDS = graysByDistance(DARK_GRAY, 0, 60);
+const LIGHT_BACKGROUNDS = [...graysByDistance(LIGHT_GRAY, 200, 255)];
+const DARK_BACKGROUNDS = [...graysByDistance(DARK_GRAY, 0, 60)];
 
 interface Sample {
 	color: RGBA;
+	// Computed once per pass, as each sample is checked against many grays
+	luminance: number;
 	weight: number;
 }
+
+const toSample = (color: RGBA): Sample => ({ color, luminance: luminance(color), weight: 1 });
 
 // Group colors that are the same, weighting them by how often they show up
 const groupColors = (colors: RGBA[]): Sample[] => {
@@ -50,15 +70,30 @@ const groupColors = (colors: RGBA[]): Sample[] => {
 		if (sample) {
 			sample.weight++;
 		} else {
-			samples.set(key, { color, weight: 1 });
+			samples.set(key, toSample(color));
 		}
 	}
 
 	return [...samples.values()];
 };
 
+// The topmost page element at a point, skipping the box host. Points clamped back into the box
+// (when it touches the viewport edge) only find the host, so only then are all elements listed.
+const pageElementAt = (host: Element, x: number, y: number): Element | undefined => {
+	const hit = document.elementFromPoint(x, y);
+
+	return hit === host
+		? document.elementsFromPoint(x, y).find((candidate) => candidate !== host)
+		: (hit ?? undefined);
+};
+
 // Effective backgrounds of the page just outside the box: its corners and edge midpoints
-const samplePageAround = (host: Element, boxRect: DOMRect, canvas: RGBA): Sample[] => {
+const samplePageAround = (
+	host: Element,
+	boxRect: DOMRect,
+	canvas: RGBA,
+	memo: Map<Element, EffectiveBackground>,
+): Sample[] => {
 	const maxX = document.documentElement.clientWidth - 1;
 	const maxY = document.documentElement.clientHeight - 1;
 	const xs = [
@@ -80,13 +115,13 @@ const samplePageAround = (host: Element, boxRect: DOMRect, canvas: RGBA): Sample
 				continue;
 			}
 
-			// Points clamped back into the box (when it touches the viewport edge) only find the
-			// box host, which is skipped
-			const hit = document
-				.elementsFromPoint(Math.min(Math.max(x, 0), maxX), Math.min(Math.max(y, 0), maxY))
-				.find((candidate) => candidate !== host);
+			const hit = pageElementAt(
+				host,
+				Math.min(Math.max(x, 0), maxX),
+				Math.min(Math.max(y, 0), maxY),
+			);
 
-			colors.push(hit ? getEffectiveBackground(hit, canvas).color : canvas);
+			colors.push(hit ? getEffectiveBackground(hit, canvas, memo).color : canvas);
 		}
 	}
 
@@ -94,22 +129,23 @@ const samplePageAround = (host: Element, boxRect: DOMRect, canvas: RGBA): Sample
 };
 
 const reachesEdgeContrast = (value: number, samples: Sample[]): boolean =>
-	samples.every(({ color }) => contrast(gray(value), color) >= MIN_EDGE_CONTRAST);
+	samples.every((sample) => ratio(GRAY_LUMINANCE[value], sample.luminance) >= MIN_EDGE_CONTRAST);
 
-// The first candidate gray reaching 3:1 against every sample. When none does (the page mixes very
-// light and very dark colors), the one reaching it against the most predominant colors.
-const pickGray = (candidates: number[], samples: Sample[]): number => {
-	let best = { value: candidates[0] ?? 0, coverage: -1, minContrast: 0 };
+// The gray nearest to the given one reaching 3:1 against every sample. When none does (the page
+// mixes very light and very dark colors), the one reaching it against the most predominant colors.
+const pickGray = (from: number, samples: Sample[]): number => {
+	let best = { value: from, coverage: -1, minContrast: 0 };
 
-	for (const value of candidates) {
+	for (const value of graysByDistance(from)) {
+		const grayLuminance = GRAY_LUMINANCE[value];
 		let coverage = 0;
 		let minContrast = Infinity;
 
 		for (const sample of samples) {
-			const ratio = contrast(gray(value), sample.color);
-			minContrast = Math.min(minContrast, ratio);
+			const sampleContrast = ratio(grayLuminance, sample.luminance);
+			minContrast = Math.min(minContrast, sampleContrast);
 
-			if (ratio >= MIN_EDGE_CONTRAST) {
+			if (sampleContrast >= MIN_EDGE_CONTRAST) {
 				coverage += sample.weight;
 			}
 		}
@@ -129,18 +165,29 @@ const pickGray = (candidates: number[], samples: Sample[]): number => {
 	return best.value;
 };
 
+// Themes already built, by background and edge gray: the page around the box rarely changes them
+const themes = new Map<string, Record<string, string>>();
+
 // Box colors: text is black or white (at least 4.58:1 against any gray), the link and close button
 // hover are adjusted until they reach 4.5:1. The edge ring reaches 3:1 against the page around.
-const buildTheme = (background: RGBA, edge: RGBA): Record<string, string> => {
+const buildTheme = (backgroundGray: number, edgeGray: number): Record<string, string> => {
+	const key = `${backgroundGray},${edgeGray}`;
+	const cached = themes.get(key);
+
+	if (cached) {
+		return cached;
+	}
+
+	const background = gray(backgroundGray);
 	const text = contrast(background, BLACK) >= contrast(background, WHITE) ? BLACK : WHITE;
 	const isDark = text === WHITE;
 	const link = adjustUntil(isDark ? DARK_LINK : LIGHT_LINK, text, background, MIN_TEXT_CONTRAST);
 	const closeHover = adjustUntil(mix(text, background, 0.25), text, background, MIN_TEXT_CONTRAST);
 
-	return {
+	const theme = {
 		'color-scheme': isDark ? 'dark' : 'light',
 		'--background': toCss(background),
-		'--edge': toCss(edge),
+		'--edge': toCss(gray(edgeGray)),
 		'--text': toCss(text),
 		'--link': toCss(link),
 		'--focus': toCss(link),
@@ -149,14 +196,24 @@ const buildTheme = (background: RGBA, edge: RGBA): Record<string, string> => {
 		'--close-border': toCss(background),
 		'--close-hover': toCss(closeHover),
 	};
+
+	themes.set(key, theme);
+
+	return theme;
 };
+
+// Theme last applied to each box, so only the properties that changed are written
+const appliedThemes = new WeakMap<HTMLElement, Record<string, string>>();
 
 // Color the box after the page around it. Call once the box is positioned.
 export const applyTheme = (contentBox: HTMLElement, element: Element, host: Element): void => {
 	const prefersDark = darkModeQuery.matches;
 	const canvas = getCanvasColor(prefersDark);
-	const around = samplePageAround(host, contentBox.getBoundingClientRect(), canvas);
-	const touching = [{ color: getEffectiveBackground(element, canvas).color, weight: 1 }, ...around];
+	// The element and the points sampled around the box mostly share ancestors
+	const memo = new Map<Element, EffectiveBackground>();
+	// Hit testing the samples needs an up-to-date layout anyway, so this doesn't add a forced layout
+	const around = samplePageAround(host, contentBox.getBoundingClientRect(), canvas, memo);
+	const touching = [toSample(getEffectiveBackground(element, canvas, memo).color), ...around];
 
 	// Background: the gray of the user's color mode nearest to #eee / #222 that already reaches 3:1
 	// against everything it touches, or that preferred gray itself
@@ -167,9 +224,20 @@ export const applyTheme = (contentBox: HTMLElement, element: Element, host: Elem
 
 	// Edge ring: the gray nearest to the background that reaches 3:1 against the page around the
 	// box. It's the background itself, so invisible, when that already contrasts.
-	const edge = pickGray(graysByDistance(background), around);
+	const edge = pickGray(background, around);
 
-	for (const [property, value] of Object.entries(buildTheme(gray(background), gray(edge)))) {
-		contentBox.style.setProperty(property, value);
+	const theme = buildTheme(background, edge);
+	const applied = appliedThemes.get(contentBox);
+
+	if (theme === applied) {
+		return;
 	}
+
+	for (const [property, value] of Object.entries(theme)) {
+		if (applied?.[property] !== value) {
+			contentBox.style.setProperty(property, value);
+		}
+	}
+
+	appliedThemes.set(contentBox, theme);
 };

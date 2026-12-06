@@ -1,18 +1,58 @@
-import { hideBox, showBox } from './box';
-import { ELEMENT_CLASS, FORM_SELECTOR, INSPECTABLE_LEAF_SELECTOR } from './constants';
+import { showBox } from './box';
+import {
+	CONTAINER_SELECTOR,
+	ELEMENT_CLASS,
+	FORM_SELECTOR,
+	INSPECTABLE_SELECTOR,
+} from './constants';
 import { isElement } from './functions/dom';
 
-const ELEMENT_SELECTOR = `.${ELEMENT_CLASS}`;
+// The inspectable element currently under the pointer, the only one carrying ELEMENT_CLASS
+let markedElement: Element | null = null;
 
-// Inspectable descendants of root that don't contain any containers
-export const findInspectableElements = (root: ParentNode): Element[] => [
-	...root.querySelectorAll(INSPECTABLE_LEAF_SELECTOR),
-];
+// The nearest inspectable ancestor-or-self of target that doesn't contain any containers.
+// Resolved on demand for the single element an event targets, rather than marking the whole page
+// up front. The Data Box host is a custom tag appended to body, so neither it nor its ancestors
+// (body, html) ever resolve; events from its closed shadow root are retargeted to the host.
+const findInspectable = (target: EventTarget | null): Element | null => {
+	for (let element = isElement(target) ? target : null; element; element = element.parentElement) {
+		if (element.matches(INSPECTABLE_SELECTOR) && !element.querySelector(CONTAINER_SELECTOR)) {
+			return element;
+		}
+	}
 
-// One delegated listener for every marked element. It runs in the capture phase so the page's own
-// handlers can't swallow the click, and the closest marked element is inspected (not a plain child).
+	return null;
+};
+
+const markElement = (element: Element | null): void => {
+	if (element === markedElement) {
+		return;
+	}
+
+	markedElement?.classList.remove(ELEMENT_CLASS);
+	element?.classList.add(ELEMENT_CLASS);
+	markedElement = element;
+};
+
+// One delegated listener moves the marker to the element a click would inspect. Boundary events
+// only fire when the pointer crosses into another element, so this runs far less often than
+// pointermove, and touch taps fire it before their click.
+const handlePointerOver = (event: PointerEvent): void => {
+	markElement(findInspectable(event.target));
+};
+
+// The pointer left the window
+const handlePointerOut = (event: PointerEvent): void => {
+	if (event.relatedTarget === null) {
+		markElement(null);
+	}
+};
+
+// One delegated listener for every inspectable element. It runs in the capture phase so the page's
+// own handlers can't swallow the click, and the closest inspectable element is inspected (not a
+// plain child).
 const handleClick = (event: MouseEvent): void => {
-	const element = isElement(event.target) ? event.target.closest(ELEMENT_SELECTOR) : null;
+	const element = findInspectable(event.target);
 
 	if (!element) {
 		return;
@@ -21,53 +61,26 @@ const handleClick = (event: MouseEvent): void => {
 	event.preventDefault();
 	event.stopPropagation();
 
-	hideBox();
+	// Replaces the open box, unless it's already this element's
 	showBox(element);
 };
 
 // Form controls react before the click: selects open their picker and fields take focus on
 // mousedown, which would cover or scroll the page while inspecting them
 const handleMouseDown = (event: MouseEvent): void => {
-	if (isElement(event.target) && event.target.closest(`${ELEMENT_SELECTOR}:is(${FORM_SELECTOR})`)) {
+	if (findInspectable(event.target)?.matches(FORM_SELECTOR)) {
 		event.preventDefault();
 	}
 };
 
-const markElements = (elements: Iterable<Element>): void => {
-	for (const element of elements) {
-		element.classList.add(ELEMENT_CLASS);
-	}
-};
-
-const handleElementCreated = (node: Element): void => {
-	markElements(findInspectableElements(node));
-
-	if (node.matches(INSPECTABLE_LEAF_SELECTOR)) {
-		node.classList.add(ELEMENT_CLASS);
-	}
-};
-
-const observer = new MutationObserver((mutations) => {
-	mutations
-		.values()
-		.flatMap((mutation) => mutation.addedNodes.values())
-		.filter(isElement)
-		.forEach(handleElementCreated);
-});
-
-// Mark the page's inspectable elements and watch for elements added to the page.
-// The click and mousedown listeners are removed when signal aborts.
+// The listeners are removed when signal aborts
 export const startTracking = (signal: AbortSignal): void => {
-	markElements(findInspectableElements(document));
-	observer.observe(document.body, { childList: true, subtree: true });
+	document.addEventListener('pointerover', handlePointerOver, { capture: true, signal });
+	document.addEventListener('pointerout', handlePointerOut, { capture: true, signal });
 	document.addEventListener('click', handleClick, { capture: true, signal });
 	document.addEventListener('mousedown', handleMouseDown, { capture: true, signal });
 };
 
 export const stopTracking = (): void => {
-	observer.disconnect();
-
-	for (const element of document.querySelectorAll(ELEMENT_SELECTOR)) {
-		element.classList.remove(ELEMENT_CLASS);
-	}
+	markElement(null);
 };

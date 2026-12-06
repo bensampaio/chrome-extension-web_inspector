@@ -4,7 +4,11 @@ import {
 	MULTIMEDIA_SELECTOR,
 	TEXT_CONTROL_SELECTOR,
 } from './constants';
-import { getEffectiveBackground } from './functions/background';
+import {
+	getCanvasColor,
+	getEffectiveBackground,
+	type EffectiveBackground,
+} from './functions/background';
 import { parseColor } from './functions/color';
 import { composite, contrast, toCss, toRgba } from './functions/contrast';
 import { getContentSize } from './functions/dom';
@@ -88,13 +92,28 @@ const CONTROL_TYPES: Record<string, string> = {
 	week: 'controlWeek',
 };
 
+// Elements whose content is media or embedded, and those that don't show their text content
+const VISUAL_SELECTOR = `${MULTIMEDIA_SELECTOR}, ${EMBEDDED_SELECTOR}`;
+const NON_TEXT_SELECTOR = `${VISUAL_SELECTOR}, ${FORM_SELECTOR}`;
+
 const uiLanguage = chrome.i18n.getUILanguage();
-const languageNames = new Intl.DisplayNames(uiLanguage, { type: 'language' });
+
+// Intl formatters are costly to create and most boxes need none: each is created on first use
+const lazy = <T>(create: () => T): (() => T) => {
+	let value: T | undefined;
+	return () => (value ??= create());
+};
+
+const getLanguageNames = lazy(() => new Intl.DisplayNames(uiLanguage, { type: 'language' }));
+const getDateFormat = lazy(() => new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'long' }));
+const getDateTimeFormat = lazy(
+	() => new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'long', timeStyle: 'short' }),
+);
 
 // Language code to its name in the user's language, e.g. "fr" -> "French"
 const getLanguageName = (code: string): string => {
 	try {
-		return languageNames.of(code) ?? code;
+		return getLanguageNames().of(code) ?? code;
 	} catch {
 		return code;
 	}
@@ -114,18 +133,12 @@ const formatDateTime = (value: string | null): string | null => {
 	if (dateOnly) {
 		// Built from its parts: Date.parse() reads a date alone as UTC, which can shift the day
 		const [, year, month, day] = dateOnly.map(Number);
-		return new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'long' }).format(
-			new Date(year ?? 0, (month ?? 1) - 1, day),
-		);
+		return getDateFormat().format(new Date(year ?? 0, (month ?? 1) - 1, day));
 	}
 
 	const timestamp = /^\d{4}-\d{2}-\d{2}[T ]/.test(value) ? Date.parse(value) : Number.NaN;
 
-	return Number.isNaN(timestamp)
-		? value
-		: new Intl.DateTimeFormat(uiLanguage, { dateStyle: 'long', timeStyle: 'short' }).format(
-				timestamp,
-			);
+	return Number.isNaN(timestamp) ? value : getDateTimeFormat().format(timestamp);
 };
 
 const formatSize = (width: number, height: number): string =>
@@ -141,20 +154,38 @@ const formatDuration = (seconds: number): string => {
 	return [String(first), ...rest.map((part) => String(part).padStart(2, '0'))].join(':');
 };
 
+// Whether any text inside the element (what textContent joins) is more than whitespace. Stops at
+// the first such text node instead of building the whole text of large elements to trim it.
+// \S matches anything but the whitespace trim() removes (both use the same set).
+const NON_WHITESPACE = /\S/;
+
+const hasText = (element: Element): boolean => {
+	const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+
+	for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+		if (NON_WHITESPACE.test(node.nodeValue ?? '')) {
+			return true;
+		}
+	}
+
+	return false;
+};
+
 const showsText = (element: Element): boolean =>
 	element.matches(TEXT_CONTROL_SELECTOR) ||
-	(!element.matches(`${MULTIMEDIA_SELECTOR}, ${EMBEDDED_SELECTOR}, ${FORM_SELECTOR}`) &&
-		!!element.textContent?.trim());
+	(!element.matches(NON_TEXT_SELECTOR) && hasText(element));
 
 // Contrast of the text against what's actually behind it, with the WCAG level it reaches
-const getContrast = (element: Element, styles: CSSStyleDeclaration): string | null => {
+const getContrast = (
+	styles: CSSStyleDeclaration,
+	background: EffectiveBackground,
+): string | null => {
 	const text = toRgba(styles.color);
 
 	if (text.a === 0) {
 		return null;
 	}
 
-	const background = getEffectiveBackground(element);
 	const ratio = contrast(composite(text, background.color), background.color);
 
 	const size = Number.parseFloat(styles.fontSize);
@@ -179,6 +210,9 @@ const getTextFields = (element: Element, styles: CSSStyleDeclaration): MetadataF
 		return [];
 	}
 
+	// Resolved once for both the background color and contrast fields
+	const background = getEffectiveBackground(element, getCanvasColor());
+
 	return [
 		field('font', 'fieldFontLabel', styles.fontFamily),
 		field('font-size', 'fieldFSizeLabel', styles.fontSize),
@@ -195,13 +229,8 @@ const getTextFields = (element: Element, styles: CSSStyleDeclaration): MetadataF
 			styles.letterSpacing === 'normal' ? null : styles.letterSpacing,
 		),
 		field('text-color', 'fieldTextColorLabel', parseColor(styles.color), 'color'),
-		field(
-			'background-color',
-			'fieldBackgroundColorLabel',
-			toCss(getEffectiveBackground(element).color),
-			'color',
-		),
-		field('contrast', 'fieldContrastLabel', getContrast(element, styles)),
+		field('background-color', 'fieldBackgroundColorLabel', toCss(background.color), 'color'),
+		field('contrast', 'fieldContrastLabel', getContrast(styles, background)),
 	];
 };
 
@@ -302,7 +331,7 @@ const getMediaFields = (element: Element): MetadataField[] => {
 
 const getVisualFields = (element: Element, styles: CSSStyleDeclaration): MetadataField[] => {
 	const backgroundImage = parseBackgroundImage(styles.backgroundImage);
-	const isEmbedded = element.matches(`${MULTIMEDIA_SELECTOR}, ${EMBEDDED_SELECTOR}`);
+	const isEmbedded = element.matches(VISUAL_SELECTOR);
 
 	if (!isEmbedded && !backgroundImage) {
 		return [];

@@ -18,7 +18,7 @@ export const getCanvasColor = (prefersDark = darkModeQuery.matches): RGBA => {
 	return supportsDark && (prefersDark || !supportsLight) ? DARK_CANVAS : WHITE;
 };
 
-interface EffectiveBackground {
+export interface EffectiveBackground {
 	color: RGBA;
 	// Whether a background image or gradient is painted between the element and that color, which
 	// the color doesn't account for
@@ -28,28 +28,49 @@ interface EffectiveBackground {
 // What the element's background actually looks like: its background color composited over its
 // ancestors' until one is opaque, then over the canvas. Background images and gradients are
 // ignored, only their background-color counts.
+// Pass a memo to share ancestors' results between calls with the same canvas (e.g. elements
+// sampled around the box in one theme pass): each element is its own layer over its parent's result.
 export const getEffectiveBackground = (
 	element: Element,
-	canvas: RGBA = getCanvasColor(),
+	canvas: RGBA,
+	memo?: Map<Element, EffectiveBackground>,
 ): EffectiveBackground => {
-	const layers: RGBA[] = [];
-	let hasImage = false;
+	// Elements up to the first one that is opaque or already resolved, from the element outwards
+	const chain: { node: Element; color: RGBA; hasImage: boolean }[] = [];
+	let below: EffectiveBackground = { color: canvas, hasImage: false };
 
 	for (let node: Element | null = element; node; node = node.parentElement) {
+		const known = memo?.get(node);
+
+		if (known) {
+			below = known;
+			break;
+		}
+
 		const styles = getComputedStyle(node);
 		const color = toRgba(styles.backgroundColor);
+		const hasImage = styles.backgroundImage !== 'none';
 
-		hasImage ||= styles.backgroundImage !== 'none';
-
-		if (color.a > 0) {
-			layers.push(color);
-
-			if (color.a >= 1) {
-				break;
-			}
+		// Nothing above an opaque layer shows through: it's painted over the canvas alone
+		if (color.a >= 1) {
+			below = { color: composite(color, canvas), hasImage };
+			memo?.set(node, below);
+			break;
 		}
+
+		chain.push({ node, color, hasImage });
 	}
 
-	// Paint from the outermost layer inwards
-	return { color: layers.reduceRight((below, layer) => composite(layer, below), canvas), hasImage };
+	// Paint from the outermost layer inwards; transparent layers keep what's below
+	for (let index = chain.length - 1; index >= 0; index--) {
+		const { node, color, hasImage } = chain[index];
+
+		below = {
+			color: color.a > 0 ? composite(color, below.color) : below.color,
+			hasImage: hasImage || below.hasImage,
+		};
+		memo?.set(node, below);
+	}
+
+	return below;
 };

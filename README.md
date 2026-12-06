@@ -50,8 +50,9 @@ it in a small card right next to the element.
 3. Read the details in the card. Click outside it to close it.
 4. Click the icon again, or press `Esc`, to turn inspection off.
 
-> **Note:** Chrome doesn't let extensions run on `chrome://` pages or the Chrome Web Store.
-> Tabs that were already open when you installed the extension need a reload.
+> **Note:** Web Inspector only runs on a tab when you click its icon there, so it needs no access
+> to your browsing data. Chrome doesn't let extensions run on `chrome://` pages or the Chrome Web
+> Store. Reloading or leaving the page turns inspection off.
 
 ## Installation
 

@@ -1,5 +1,5 @@
-// Class name added to the page's inspectable elements (styled in index.css). It lives in the page's
-// own DOM, so it's prefixed to stay unique.
+// Class name added to the inspectable element under the pointer (styled in index.css). It lives in
+// the page's own DOM, so it's prefixed to stay unique.
 export const ELEMENT_CLASS = 'chrome-extension-wi-element';
 
 const CONTAINER_TAGS = new Set([
@@ -89,6 +89,3 @@ export const TEXT_CONTROL_SELECTOR =
 
 // Elements that group other content
 export const CONTAINER_SELECTOR = toSelector(CONTAINER_TAGS);
-
-// Inspectable elements that don't contain any containers
-export const INSPECTABLE_LEAF_SELECTOR = `:is(${INSPECTABLE_SELECTOR}):not(:has(${CONTAINER_SELECTOR}))`;

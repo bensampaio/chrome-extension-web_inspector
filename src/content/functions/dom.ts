@@ -26,13 +26,30 @@ export const createElement = <K extends keyof HTMLElementTagNameMap>(
 	return element;
 };
 
+// CSS names of the style properties set so far, e.g. paddingTop -> padding-top. Only a handful of
+// properties are ever set, so convert each once rather than on every call.
+const cssNames = new Map<string, string>();
+
+const toCssName = (property: string): string => {
+	let name = cssNames.get(property);
+
+	if (name === undefined) {
+		name = property.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
+		cssNames.set(property, name);
+	}
+
+	return name;
+};
+
 // Apply a map of styles, adding 'px' to numeric values like jQuery's .css() did
 export const setStyles = (element: HTMLElement, styles: StyleMap): void => {
 	for (const [property, value] of Object.entries(styles)) {
 		if (value !== undefined) {
-			// setProperty takes CSS names, e.g. paddingTop -> padding-top
-			const cssProperty = property.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase());
-			element.style.setProperty(cssProperty, typeof value === 'number' ? `${value}px` : value);
+			// setProperty takes CSS names
+			element.style.setProperty(
+				toCssName(property),
+				typeof value === 'number' ? `${value}px` : value,
+			);
 		}
 	}
 };

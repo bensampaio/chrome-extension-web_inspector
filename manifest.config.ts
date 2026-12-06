@@ -25,10 +25,7 @@ export default defineManifest({
 		default_title: '__MSG_actionTitleInactive__',
 	},
 
-	content_scripts: [
-		{
-			matches: ['http://*/*', 'https://*/*'],
-			js: ['src/content/index.ts'],
-		},
-	],
+	// No content_scripts: the background injects the content script into the active tab on the first
+	// click. activeTab grants access to that tab only, so the extension needs no host permissions.
+	permissions: ['activeTab', 'scripting'],
 });

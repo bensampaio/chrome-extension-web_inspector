@@ -1,8 +1,16 @@
+/// <reference types="@crxjs/vite-plugin/client" />
+
 import type {
 	ExtensionMessage,
 	ToggleStatusMessage,
 	ToggleStatusResponse,
 } from '../shared/messages';
+// Built separately as a self-contained IIFE; crxjs replaces the import with its output path.
+// (A plain ?script import would emit an ESM loader that needs web_accessible_resources.)
+import contentScript from '../content/index.ts?script&iife';
+// Page-level styles of the content script, inserted next to it through the scripting API, which
+// (unlike a <style> element added by the script) isn't subject to the page's CSP
+import contentStyles from '../content/index.css?inline';
 
 const setIcon = (tabId: number, active: boolean): void => {
 	// Resolve from the extension root: a relative path would resolve from dist/, where the worker lives
@@ -21,10 +29,24 @@ const setIcon = (tabId: number, active: boolean): void => {
 		.catch((error: unknown) => console.error('Web Inspector: setTitle failed', error));
 };
 
-// Chrome's error when the tab has no content script (chrome://, Web Store, tabs opened before install)
+// Chrome's error when the tab has no content script yet (first click since the page loaded)
 const NO_RECEIVER = 'Receiving end does not exist';
 
-// When extension icon is clicked, ask the page to toggle and update the icon with the result
+const toggleStatus = (tabId: number) =>
+	chrome.tabs.sendMessage<ToggleStatusMessage, ToggleStatusResponse | undefined>(tabId, {
+		action: 'toggleStatus',
+	});
+
+// The click grants activeTab, which allows injecting into this tab until it navigates elsewhere.
+// Chrome still refuses some pages (chrome://, the Web Store, file:// without file access).
+const injectContentScript = async (tabId: number): Promise<void> => {
+	await chrome.scripting.insertCSS({ target: { tabId }, css: contentStyles });
+	await chrome.scripting.executeScript({ target: { tabId }, files: [contentScript] });
+};
+
+// When extension icon is clicked, ask the page to toggle and update the icon with the result.
+// The icon always comes from the page's answer, so a stale icon (e.g. the page's pagehide message
+// was lost on navigation, see content/inspector.ts) is corrected by the next click.
 export const handleActionClick = async (tab: chrome.tabs.Tab): Promise<void> => {
 	const tabId = tab.id;
 
@@ -33,24 +55,24 @@ export const handleActionClick = async (tab: chrome.tabs.Tab): Promise<void> => 
 	}
 
 	try {
-		const response = await chrome.tabs.sendMessage<
-			ToggleStatusMessage,
-			ToggleStatusResponse | undefined
-		>(tabId, { action: 'toggleStatus' });
+		let response: ToggleStatusResponse | undefined;
 
-		if (response) {
-			setIcon(tabId, response.active);
+		try {
+			response = await toggleStatus(tabId);
+		} catch (error) {
+			if (!(Error.isError(error) && error.message.includes(NO_RECEIVER))) {
+				throw error;
+			}
+
+			await injectContentScript(tabId);
+			response = await toggleStatus(tabId);
 		}
+
+		// No answer means the inspector can't run there, which also clears a stale active icon
+		setIcon(tabId, response?.active ?? false);
 	} catch (error) {
-		if (!(Error.isError(error) && error.message.includes(NO_RECEIVER))) {
-			console.error('Web Inspector: toggle failed', error);
-		}
-	}
-};
-
-// When a tab starts loading a new page its content script starts inactive
-export const handleTabUpdated = (tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo): void => {
-	if (changeInfo.status === 'loading') {
+		// Expected on pages Chrome doesn't let extensions script
+		console.debug('Web Inspector: toggle failed', error);
 		setIcon(tabId, false);
 	}
 };
