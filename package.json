@@ -9,14 +9,20 @@
 		"dev": "vite",
 		"format": "oxfmt",
 		"format:check": "oxfmt --check",
+		"prepare": "husky",
 		"typecheck": "tsc"
 	},
 	"devDependencies": {
 		"@crxjs/vite-plugin": "^3.0.0",
 		"@types/chrome": "^0.3.10",
+		"husky": "^9.1.7",
+		"lint-staged": "^17.6.3",
 		"oxfmt": "^0.81.0",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.1"
+	},
+	"lint-staged": {
+		"*": "oxfmt --no-error-on-unmatched-pattern"
 	},
 	"engines": {
 		"node": "^22.12.0 || >=24"
