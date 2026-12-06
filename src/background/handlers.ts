@@ -1,7 +1,4 @@
-import type { ExtensionMessage, ToggleStatusMessage, ToggleStatusResponse } from './messages';
-
-// The content script (content.ts) owns the active/inactive state of each tab.
-// This service worker keeps no state, because MV3 may stop it at any time.
+import type { ExtensionMessage, ToggleStatusMessage, ToggleStatusResponse } from '../shared/messages';
 
 const setIcon = (tabId: number, active: boolean): void => {
 	// Resolve from the extension root: a relative path would resolve from dist/, where the worker lives
@@ -11,7 +8,7 @@ const setIcon = (tabId: number, active: boolean): void => {
 };
 
 // When extension icon is clicked, ask the page to toggle and update the icon with the result
-chrome.action.onClicked.addListener((tab) => {
+export const handleActionClick = (tab: chrome.tabs.Tab): void => {
 	const tabId = tab.id;
 
 	if (tabId === undefined) {
@@ -26,18 +23,18 @@ chrome.action.onClicked.addListener((tab) => {
 		})
 		// Pages without the content script (chrome://, Web Store, tabs opened before install)
 		.catch(() => {});
-});
+};
 
 // When a tab starts loading a new page its content script starts inactive
-chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+export const handleTabUpdated = (tabId: number, changeInfo: chrome.tabs.OnUpdatedInfo): void => {
 	if (changeInfo.status === 'loading') {
 		setIcon(tabId, false);
 	}
-});
+};
 
 // When the page changes its own status (e.g. ESC key)
-chrome.runtime.onMessage.addListener((request: ExtensionMessage | undefined, sender) => {
+export const handleMessage = (request: ExtensionMessage | undefined, sender: chrome.runtime.MessageSender): void => {
 	if (request && request.action === 'statusChanged' && sender.tab?.id !== undefined) {
 		setIcon(sender.tab.id, request.active);
 	}
-});
+};

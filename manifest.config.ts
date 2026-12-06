@@ -15,7 +15,7 @@ export default defineManifest({
 	},
 
 	background: {
-		service_worker: 'src/background.ts',
+		service_worker: 'src/background/index.ts',
 	},
 
 	action: {
@@ -26,7 +26,7 @@ export default defineManifest({
 	content_scripts: [
 		{
 			matches: [ 'http://*/*', 'https://*/*' ],
-			js: [ 'src/content.ts' ],
+			js: [ 'src/content/index.ts' ],
 		},
 	],
 });
