@@ -51,22 +51,24 @@ Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/web
 
 ## Development
 
-Requires Node 22 (see `.nvmrc`) and Yarn 4 (via Corepack). Built on Manifest V3.
+Requires Node 22.12+ (see `.nvmrc`) and Yarn 4 (via Corepack). Built on Manifest V3
+with [Vite](https://vite.dev) and [CRXJS](https://crxjs.dev).
 
 ```
-nvm use
+nvm install
 corepack enable
 yarn
 yarn build
 ```
 
-`yarn build` writes the minified files to `dist/` and keeps watching for changes.
+- `yarn build` writes a production build of the extension to `dist/`.
+- `yarn dev` writes a development build to `dist/` and reloads the extension when you change a file.
 
 To load your local build:
 
 1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select this repository's folder.
-3. After rebuilding, click the reload icon on the extension's card.
+2. Click **Load unpacked** and select the `dist/` folder.
+3. After a production rebuild, click the reload icon on the extension's card.
 
 ## Contributing
 

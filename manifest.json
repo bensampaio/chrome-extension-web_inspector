@@ -15,7 +15,7 @@
 	},
 
 	"background": {
-		"service_worker": "dist/background.min.js"
+		"service_worker": "js/background.js"
 	},
 
 	"action": {
@@ -26,8 +26,7 @@
 	"content_scripts": [
 		{
 			"matches": [ "http://*/*", "https://*/*" ],
-			"css": [ "dist/general.min.css" ],
-			"js": [ "dist/jquery.min.js", "dist/init.min.js" ]
+			"js": [ "js/init.js" ]
 		}
 	]
 

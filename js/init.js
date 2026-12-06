@@ -1,3 +1,6 @@
+import $ from 'jquery';
+import '../css/general.css';
+
 const wi = {
 
 	css: {
