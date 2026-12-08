@@ -8,7 +8,9 @@ export const parseSourceURL = (str: string | null | undefined): string | null | 
 export const isLinkableURL = (str: string): boolean =>
 	LINK_PROTOCOLS.has(URL.parse(str)?.protocol ?? '');
 
-export const parseBackgroundImage = (str: string): string => {
-	const match = str.match(/^url\((?<quote>["']?)(?<url>.*?)\k<quote>\)$/);
-	return parseSourceURL(match?.groups?.url) ?? '';
-};
+// Computed values list every layer, e.g. `url("a.png"), linear-gradient(...)`. Show the first
+// layer that is an image URL (gradients have no source).
+const URL_LAYER = /(?:^|,\s*)url\((?<quote>["']?)(?<url>.*?)\k<quote>\)(?=\s*(?:,|$))/;
+
+export const parseBackgroundImage = (str: string): string =>
+	parseSourceURL(str.match(URL_LAYER)?.groups?.url) ?? '';

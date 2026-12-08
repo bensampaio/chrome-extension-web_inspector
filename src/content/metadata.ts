@@ -132,8 +132,15 @@ const formatDateTime = (value: string | null): string | null => {
 
 	if (dateOnly) {
 		// Built from its parts: Date.parse() reads a date alone as UTC, which can shift the day
-		const [, year, month, day] = dateOnly.map(Number);
-		return getDateFormat().format(new Date(year ?? 0, (month ?? 1) - 1, day));
+		const [, year = 0, month = 1, day = 1] = dateOnly.map(Number);
+		const date = new Date(year, month - 1, day);
+
+		// Impossible dates (e.g. 2024-02-30) would roll over into the next month
+		if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+			return value;
+		}
+
+		return getDateFormat().format(date);
 	}
 
 	const timestamp = /^\d{4}-\d{2}-\d{2}[T ]/.test(value) ? Date.parse(value) : Number.NaN;

@@ -82,9 +82,11 @@ const handleColorChange = (event: Event): void => {
 
 	field.textContent = formatColor(field.dataset.color, select.value);
 
-	// The new text may wrap differently: measure the data area again on the next update
+	// The new text may wrap differently: measure the data area again and reposition, since a box
+	// opening upwards depends on its height
 	if (openBox) {
 		openBox.measuredWidth = Number.NaN;
+		scheduleUpdate(false);
 	}
 };
 

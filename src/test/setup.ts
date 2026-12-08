@@ -1,5 +1,17 @@
 import '@testing-library/jest-dom/vitest';
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
+import messages from '../../public/_locales/en/messages.json';
+import { happyDOM } from './helpers';
+
+// Like Chrome: '' for unknown names (catching typos in tests), otherwise the message name so tests
+// don't depend on the English text. Substitutions are appended, e.g. 'contrastValue:4.54|contrastAA'.
+const getMessage = (name: string, substitutions?: string | string[]): string => {
+	if (!(name in messages)) {
+		return '';
+	}
+
+	return substitutions === undefined ? name : `${name}:${[substitutions].flat().join('|')}`;
+};
 
 // Minimal stub of the chrome.* APIs the extension uses. Tests can override any method with
 // vi.mocked(chrome.x.y).mockReturnValue(...) and inspect calls the same way. mockReset (in
@@ -17,14 +29,17 @@ const createChromeStub = () => ({
 		setTitle: vi.fn(() => Promise.resolve()),
 	},
 	i18n: {
-		// Return the message name so tests can assert on it without the locale files
-		getMessage: vi.fn((name: string) => name),
+		getMessage: vi.fn(getMessage),
 		getUILanguage: vi.fn(() => 'en'),
 	},
 	runtime: {
 		getURL: vi.fn((path: string) => `chrome-extension://test/${path}`),
 		onMessage: createEvent(),
 		sendMessage: vi.fn(() => Promise.resolve()),
+	},
+	scripting: {
+		insertCSS: vi.fn(() => Promise.resolve()),
+		executeScript: vi.fn(() => Promise.resolve([])),
 	},
 	tabs: {
 		onUpdated: createEvent(),
@@ -59,3 +74,15 @@ if (!('showPopover' in HTMLElement.prototype)) {
 		},
 	});
 }
+
+// Shared DOM state between tests. Test files reset their modules' own state (open box, tracking,
+// inspector) in their own afterEach, which runs before this one.
+afterEach(() => {
+	vi.useRealTimers();
+	document.head.replaceChildren();
+	document.body.replaceChildren();
+	document.documentElement.removeAttribute('style');
+	// happy-dom keeps the scroll position between tests
+	window.scrollTo(0, 0);
+	happyDOM.settings.device.prefersColorScheme = 'light';
+});

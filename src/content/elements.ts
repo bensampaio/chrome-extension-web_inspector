@@ -66,9 +66,10 @@ const handleClick = (event: MouseEvent): void => {
 };
 
 // Form controls react before the click: selects open their picker and fields take focus on
-// mousedown, which would cover or scroll the page while inspecting them
+// mousedown, which would cover or scroll the page while inspecting them. The inspected element
+// may be inside the control (e.g. a <span> in a <button>), which still takes focus.
 const handleMouseDown = (event: MouseEvent): void => {
-	if (findInspectable(event.target)?.matches(FORM_SELECTOR)) {
+	if (findInspectable(event.target)?.closest(FORM_SELECTOR)) {
 		event.preventDefault();
 	}
 };
