@@ -133,7 +133,7 @@ describe('getMetadata', () => {
 			{ name: 'whitespace-only text', html: '<p id="target">  \n\t </p>' },
 			{ name: 'an image', html: '<img id="target">' },
 			{ name: 'a video with text inside', html: '<video id="target">No video</video>' },
-			{ name: 'an iframe', html: '<iframe id="target"></iframe>' },
+			{ name: 'an iframe', html: '<iframe id="target" srcdoc=""></iframe>' },
 			{ name: 'a meter', html: '<meter id="target" value="0.5">Half</meter>' },
 			{ name: 'a progress bar', html: '<progress id="target" value="1">Done</progress>' },
 			{ name: 'a checkbox', html: '<input id="target" type="checkbox">' },
@@ -504,7 +504,7 @@ describe('getMetadata', () => {
 			});
 
 			it('has no size for embedded content', () => {
-				document.body.innerHTML = '<iframe id="target"></iframe>';
+				document.body.innerHTML = '<iframe id="target" srcdoc=""></iframe>';
 
 				const value = valueOf('target', 'intrinsic-size');
 
@@ -561,7 +561,7 @@ describe('getMetadata', () => {
 			});
 
 			it('resolves the src attribute of an iframe', () => {
-				document.body.innerHTML = '<iframe id="target" src="frame.html"></iframe>';
+				document.body.innerHTML = '<iframe id="target" src="frame.html" srcdoc=""></iframe>';
 
 				const field = byId(getMetadata(document.getElementById('target')!), 'src');
 
